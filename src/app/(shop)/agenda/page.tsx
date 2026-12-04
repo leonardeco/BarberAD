@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarX, Check, ChevronLeft, ChevronRight, MessageCircle, Plus } from "lucide-react";
+import { Ban, CalendarX, Check, ChevronLeft, ChevronRight, MessageCircle, Plus } from "lucide-react";
 import { RefreshToday } from "@/components/refresh-today";
 import { EmptyState, PageTitle, buttonClass, cardClass, quietButtonClass } from "@/components/ui";
 import { addDays, dayAgenda, dayLabel, isDay, shopToday, timeLabel, type AgendaAppointment } from "@/server/agenda";
 import { formatCop } from "@/server/money";
 import { getShopContext } from "@/server/session";
-import { listServices } from "@/server/shop";
-import { cancelAppointmentAction, moveAppointmentAction } from "./actions";
+import { listMembers, listServices } from "@/server/shop";
+import { listWalkIns } from "@/server/walkins";
+import { cancelAppointmentAction, moveAppointmentAction, removeBlockAction } from "./actions";
+import { BlockForm } from "./block-form";
+import { RescheduleForm } from "./reschedule-form";
+import { WalkIns } from "./walk-ins";
 import { NewAppointment } from "./new-appointment";
 
 export const metadata = { title: "Agenda" };
@@ -55,6 +59,16 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const active = agenda.appointments.filter((item) => item.status !== "cancelled");
   const expected = active.filter((item) => item.status === "booked").reduce((sum, item) => sum + item.listPrice, 0);
   const now = Date.now();
+  const memberOptions = agenda.members.map((m) => ({ id: m.id, name: m.name }));
+  // La fila sin cita es la de hoy. El dueño puede asignarla a cualquiera del equipo; el barbero, solo a sí mismo.
+  const isToday = day === agenda.today;
+  const [turns, team] = isToday
+    ? await Promise.all([listWalkIns(ctx), ctx.role === "owner" ? listMembers(ctx) : Promise.resolve([])])
+    : [[], []];
+  const turnBarbers =
+    ctx.role === "owner"
+      ? team.filter((m) => m.active).map((m) => ({ id: m.id, name: m.display_name }))
+      : [{ id: ctx.memberId, name: ctx.displayName }];
 
   return (
     <>
@@ -75,6 +89,16 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
           <ChevronRight aria-hidden="true" size={20} />
         </Link>
       </nav>
+
+      {isToday ? (
+        <WalkIns
+          barbers={turnBarbers}
+          owner={ctx.role === "owner"}
+          selfId={ctx.memberId}
+          services={services.map((s) => ({ id: s.id, name: s.name }))}
+          turns={turns}
+        />
+      ) : null}
 
       {agenda.members.length === 0 ? (
         <EmptyState
@@ -100,6 +124,21 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                     {member.hours.length ? member.hours.map((h) => `${hm(h.start)}–${hm(h.end)}`).join(", ") : "No trabaja este día"}
                   </p>
                 </div>
+                {agenda.blocks.filter((block) => block.memberId === member.id).map((block) => (
+                  <div key={block.id} className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2">
+                    <p className="min-w-0 break-words text-sm text-[#CBD5E1]">
+                      <Ban aria-hidden="true" className="mr-1.5 inline" size={14} />
+                      {block.allDay ? "Todo el día bloqueado" : `Bloqueado ${timeLabel(block.startsAt, ctx.timezone)}–${timeLabel(block.endsAt, ctx.timezone)}`}
+                      {block.reason ? ` · ${block.reason}` : ""}
+                    </p>
+                    <form action={removeBlockAction}>
+                      <input name="blockId" type="hidden" value={block.id} />
+                      <button className={`${quietButtonClass} shrink-0`} type="submit">
+                        Quitar
+                      </button>
+                    </form>
+                  </div>
+                ))}
                 {items.length === 0 ? (
                   <p className="mt-2 rounded-xl border border-dashed border-white/15 px-4 py-3 text-sm text-[#94A3B8]">Sin citas.</p>
                 ) : (
@@ -144,7 +183,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                       rel="noreferrer"
                                       target="_blank"
                                     >
-                                      <MessageCircle aria-hidden="true" size={16} /> WhatsApp
+                                      <MessageCircle aria-hidden="true" className="shrink-0" size={16} /> WhatsApp
                                     </a>
                                   ) : null}
                                 </div>
@@ -170,6 +209,15 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                       </button>
                                     </form>
                                   </div>
+                                  {item.started ? null : (
+                                    <RescheduleForm
+                                      appointmentId={item.id}
+                                      day={day}
+                                      memberId={item.memberId}
+                                      members={ctx.role === "owner" ? memberOptions : []}
+                                      time={timeLabel(item.startsAt, ctx.timezone)}
+                                    />
+                                  )}
                                 </details>
                               </div>
                             ) : item.status === "done" && item.charged !== null ? (
@@ -186,6 +234,14 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
           })}
         </div>
       )}
+
+      {agenda.members.length > 0 ? (
+        <BlockForm
+          day={day}
+          defaultMemberId={agenda.members.some((m) => m.id === ctx.memberId) ? ctx.memberId : agenda.members[0].id}
+          members={memberOptions}
+        />
+      ) : null}
 
       {agenda.members.length > 0 ? (
         <NewAppointment

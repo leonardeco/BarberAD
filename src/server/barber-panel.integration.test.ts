@@ -87,7 +87,7 @@ test("panel del barbero: sus números por período, solo los suyos, y lo que le 
   await assert.rejects(() => reports.barberReport(camilo, camilo.memberId, addDays(today, -400), today), /un año/);
 
   // Lo que le deben no depende del período, y se pone en cero al pagarle.
-  assert.deepEqual(day.owed, { cuts: 2, products: 0, commission: 25000, tips: 2000, from: threeDaysAgo });
+  assert.deepEqual(day.owed, { cuts: 2, products: 0, commission: 25000, tips: 2000, advances: 0, from: threeDaysAgo });
   await reports.payBarber(owner, camilo.memberId);
   const paid = await reports.barberReport(camilo, camilo.memberId, today, today);
   assert.equal(paid.owed.cuts, 0);

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Crown, ShieldCheck, BarChart3, BellRing, ChevronRight, HandCoins, Clock, Contact, Package, Scissors, UserRound, Users } from "lucide-react";
+import { Crown, ShieldCheck, BarChart3, BellRing, ChevronRight, HandCoins, Clock, Contact, Package, Receipt, Scissors, UserRound, Users } from "lucide-react";
 import { PageTitle, cardClass } from "@/components/ui";
 import { shopSlug } from "@/server/agenda";
 import { appUrl } from "@/server/mail";
@@ -14,6 +14,7 @@ const items = [
   { href: "/avisos", label: "Avisos por WhatsApp", detail: "Recordatorios y mensajes por enviar", icon: BellRing },
   { href: "/reportes", label: "Reportes", detail: "Ganancias por día, semana y mes", icon: BarChart3 },
   { href: "/liquidar", label: "Liquidar comisiones", detail: "Lo que le debes a cada barbero", icon: HandCoins },
+  { href: "/gastos", label: "Gastos y vales", detail: "Arriendo, recibos y adelantos al equipo", icon: Receipt },
   { href: "/clientes", label: "Clientes", detail: "Historial, notas y WhatsApp", icon: Contact },
   { href: "/servicios", label: "Servicios", detail: "Tu carta y sus precios", icon: Scissors },
   { href: "/inventario", label: "Inventario", detail: "Productos, existencias y lo que se acaba", icon: Package },

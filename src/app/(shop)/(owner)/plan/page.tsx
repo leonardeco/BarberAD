@@ -82,7 +82,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           <span className="ml-auto text-sm text-[#CBD5E1]">desde {formatCop(Math.round(proTotal(12)! / 12))}/mes</span>
         </div>
         <ul className="mt-3 flex flex-col gap-1.5 text-sm text-[#CBD5E1]">
-          {["Barberos ilimitados", "Reservas en línea ilimitadas", "Todo lo del plan Gratis: agenda, cobros, caja, reportes y avisos"].map((item) => (
+          {["Barberos ilimitados", "Reservas en línea ilimitadas", "Inventario y venta de productos", "Gastos del local y vales a los barberos", "Todo lo del plan Gratis: agenda, cobros, caja, reportes y avisos"].map((item) => (
             <li key={item} className="flex items-start gap-2">
               <Check aria-hidden="true" className="mt-0.5 shrink-0 text-[#4ADE80]" size={16} /> {item}
             </li>

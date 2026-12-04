@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 import { PageTitle, Stat, cardClass } from "@/components/ui";
@@ -25,7 +26,7 @@ export default async function DrawerPage() {
 
   return (
     <>
-      <PageTitle title="Caja" detail="Lo que debe haber en la gaveta sale de los cobros en efectivo más sus propinas." />
+      <PageTitle title="Caja" detail="Lo que debe haber en la gaveta: cobros y propinas en efectivo, menos los gastos y vales que salieron de ella." />
 
       <section className={`${cardClass} p-5`}>
         <div className="flex items-center justify-between gap-3">
@@ -40,6 +41,11 @@ export default async function DrawerPage() {
           </span>
         </div>
         <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatCop(today.expectedCash)}</p>
+        {today.outflows ? (
+          <p className="mt-1 text-sm text-[#CBD5E1]">
+            Ya se restaron {formatCop(today.outflows)} de <Link className="text-[#D97706]" href="/gastos">gastos y vales</Link> que salieron de la caja.
+          </p>
+        ) : null}
         {todayClose ? (
           <p className="mt-2 text-sm text-[#CBD5E1]">
             Contaste {formatCop(todayClose.countedCash)}.{" "}

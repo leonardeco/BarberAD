@@ -104,9 +104,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             {(Object.keys(methods) as (keyof typeof methods)[]).map((key) => {
               const Icon = methods[key].icon;
               return (
-                <div key={key} className="rounded-xl bg-[#0F172A]/60 px-3 py-2">
+                <div key={key} className="min-w-0 rounded-xl bg-[#0F172A]/60 px-2 py-2 min-[400px]:px-3">
                   <dt className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
-                    <Icon aria-hidden="true" size={14} strokeWidth={1.75} />
+                    {/* En un celular angosto el icono no cabe junto a "Transferencia". */}
+                    <Icon aria-hidden="true" className="hidden shrink-0 min-[400px]:block" size={14} strokeWidth={1.75} />
                     {methods[key].label}
                   </dt>
                   <dd className="mt-0.5 text-sm font-semibold tabular-nums">{formatCop(today.byMethod[key])}</dd>
@@ -127,7 +128,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             />
             <Stat label="Ticket promedio" value={formatCop(today.averageTicket)} />
             <Stat label="Comisiones" value={formatCop(today.commission)} detail="Lo que se le debe al equipo" />
-            <Stat label="Efectivo en caja" value={formatCop(today.expectedCash)} detail="Cobros y propinas en efectivo" />
+            <Stat label="Efectivo en caja" value={formatCop(today.expectedCash)} detail={today.outflows ? `Menos ${formatCop(today.outflows)} de gastos y vales` : "Cobros y propinas en efectivo"} />
             <Stat
               label="Descuentos"
               value={today.discounts}

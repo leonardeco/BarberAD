@@ -6,26 +6,35 @@ import { getShopContext } from "@/server/session";
 import { listMembers, listServices } from "@/server/shop";
 import { appointmentForCheckout } from "@/server/agenda";
 import { sellableProducts } from "@/server/inventory";
+import { walkInForCheckout } from "@/server/walkins";
 import { CheckoutForm } from "./checkout-form";
 
 export const metadata = { title: "Cobrar" };
 
-export default async function ChargePage({ searchParams }: { searchParams: Promise<{ cita?: string }> }) {
+export default async function ChargePage({ searchParams }: { searchParams: Promise<{ cita?: string; turno?: string }> }) {
   const ctx = await getShopContext();
   if (!ctx) redirect("/salir");
-  const citaId = (await searchParams).cita;
-  const [appointment, products] = await Promise.all([
+  const { cita: citaId, turno: turnoId } = await searchParams;
+  const [appointment, walkIn, products] = await Promise.all([
     citaId ? appointmentForCheckout(ctx, citaId) : Promise.resolve(null),
+    turnoId && !citaId ? walkInForCheckout(ctx, turnoId) : Promise.resolve(null),
     sellableProducts(ctx),
   ]);
-  if (citaId && !appointment) redirect("/agenda");
+  if ((citaId && !appointment) || (turnoId && !citaId && !walkIn)) redirect("/agenda");
   // Una cita sin servicio se cobra eligiéndolo ahora, así que sigue abajo con toda la carta.
   if (appointment?.serviceId) {
+    const catalog = (await listServices(ctx, true)).map((item) => ({
+      id: item.id,
+      name: item.name,
+      durationMin: item.duration_min,
+      listPrice: item.list_price,
+    }));
     return (
       <>
         <PageTitle title="Cobrar cita" detail="El servicio y el barbero vienen de la cita. Ajusta el monto si hubo algo extra o un descuento." />
         <CheckoutForm
           products={products}
+          catalog={catalog}
           appointment={{
             id: appointment.id,
             clientName: appointment.clientName,
@@ -80,6 +89,9 @@ export default async function ChargePage({ searchParams }: { searchParams: Promi
               : undefined
           }
           barbers={barbers}
+          // Con otra llave el formulario arranca limpio al pasar de un turno a otro.
+          key={walkIn?.id ?? pick?.id ?? "libre"}
+          walkIn={walkIn ? { id: walkIn.id, clientName: walkIn.clientName, memberId: walkIn.memberId, serviceId: walkIn.serviceId } : undefined}
           products={products}
           selfId={ctx.memberId}
           services={services.map((service) => ({

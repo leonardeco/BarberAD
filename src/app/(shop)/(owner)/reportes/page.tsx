@@ -72,6 +72,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             : ""}
           . Las propinas son de los barberos y no entran aquí.
         </p>
+        {totals.expenses ? (
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <p className="text-sm text-[#CBD5E1]">Menos gastos del local ({formatCop(totals.expenses)}), la ganancia real es</p>
+            <p className={`text-2xl font-semibold tabular-nums ${totals.netProfit < 0 ? "text-[#FECACA]" : "text-[#BBF7D0]"}`}>
+              {formatCop(totals.netProfit)}
+            </p>
+          </div>
+        ) : null}
       </section>
 
       <section className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">

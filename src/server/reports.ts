@@ -19,6 +19,9 @@ export type Totals = {
   productSales: number;
   productCost: number;
   productCommission: number;
+  // Gastos del local y lo que queda después de pagarlos. Los vales no son gasto: son comisión adelantada.
+  expenses: number;
+  netProfit: number;
 };
 
 export type BarberLine = {
@@ -52,7 +55,7 @@ type TotalsRow = { cuts: number; charged: number; tips: number; team: number; di
 type ProductTotalsRow = { units: number; sales: number; cost: number; team: number };
 
 // Le queda a la barbería: servicios menos comisiones del equipo, más productos menos su costo y su comisión.
-function toTotals(row: TotalsRow | undefined, products: ProductTotalsRow | undefined): Totals {
+function toTotals(row: TotalsRow | undefined, products: ProductTotalsRow | undefined, expenses = 0): Totals {
   const cuts = row?.cuts ?? 0;
   const charged = row?.charged ?? 0;
   const team = row?.team ?? 0;
@@ -65,6 +68,8 @@ function toTotals(row: TotalsRow | undefined, products: ProductTotalsRow | undef
     tips: row?.tips ?? 0,
     teamCommission: team,
     shopProfit: charged - team + productSales - productCost - productCommission,
+    expenses,
+    netProfit: charged - team + productSales - productCost - productCommission - expenses,
     averageTicket: cuts ? Math.round(charged / cuts) : 0,
     discounts: row?.discounts ?? 0,
     productUnits: products?.units ?? 0,
@@ -113,6 +118,11 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
       productQuery(from, to),
       productQuery(prevFrom, prevTo),
     ]);
+    const expensesQuery = (a: string, b: string) => tx<{ total: number }[]>`
+      select coalesce(sum(amount), 0)::int as total from live_expenses
+      where shop_id = ${ctx.shopId}::uuid and business_date between ${a}::date and ${b}::date
+    `;
+    const [spent, previousSpent] = await Promise.all([expensesQuery(from, to), expensesQuery(prevFrom, prevTo)]);
     const productMethods = await tx<{ method: "cash" | "transfer" | "card"; total: number }[]>`
       select payment_method as method, coalesce(sum(total), 0)::int as total
       from live_product_sales
@@ -185,7 +195,7 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
 
     const byService = await tx<{ name: string; cuts: number; charged: number }[]>`
       select service_name as name, count(*)::int as cuts, sum(charged)::int as charged
-      from live_checkouts
+      from live_service_lines
       where shop_id = ${ctx.shopId}::uuid and business_date between ${from}::date and ${to}::date
       group by service_name
       order by sum(charged) desc, service_name
@@ -216,8 +226,8 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
       from,
       to,
       days,
-      totals: toTotals(current[0], currentProducts[0]),
-      previous: toTotals(previous[0], previousProducts[0]),
+      totals: toTotals(current[0], currentProducts[0], spent[0]?.total),
+      previous: toTotals(previous[0], previousProducts[0], previousSpent[0]?.total),
       byMethod,
       byBarber: barbers.map(({ productMargin, ...row }) => ({ ...row, shopShare: row.charged - row.commission + productMargin })),
       byService,
@@ -243,6 +253,8 @@ export type PendingPayout = {
   products: number;
   commission: number;
   tips: number;
+  // Vales que faltan por descontar.
+  advances: number;
   from: string | null;
   to: string | null;
 };
@@ -253,6 +265,7 @@ export type PayoutRow = {
   cuts: number;
   commission: number;
   tips: number;
+  advanceDeducted: number;
   from: string | null;
   to: string | null;
   paidAt: string;
@@ -280,6 +293,7 @@ export async function pendingPayouts(ctx: ShopContext) {
            coalesce(p.lines, 0) as products,
            (coalesce(c.commission, 0) + coalesce(p.commission, 0))::int as commission,
            coalesce(c.tips, 0) as tips,
+           (select coalesce(sum(a.remaining), 0)::int from live_advances a where a.member_id = m.id) as advances,
            least(c.first_day, p.first_day)::text as "from",
            greatest(c.last_day, p.last_day)::text as "to"
     from shop_members m
@@ -293,7 +307,7 @@ export async function pendingPayouts(ctx: ShopContext) {
 
 export async function payoutHistory(ctx: ShopContext, memberId?: string) {
   return withShop(ctx, (tx) => tx<PayoutRow[]>`
-    select p.id, m.display_name as "memberName", p.cuts, p.commission, p.tips,
+    select p.id, m.display_name as "memberName", p.cuts, p.commission, p.tips, p.advance_deducted as "advanceDeducted",
            p.covers_from::text as "from", p.covers_until::text as "to",
            to_char(p.created_at at time zone s.timezone, 'YYYY-MM-DD HH24:MI') as "paidAt"
     from payouts p
@@ -337,12 +351,33 @@ export async function payBarber(ctx: ShopContext, memberId: string) {
         rows.reduce((sum, row) => sum + row.commission_amount, 0) + productRows.reduce((sum, row) => sum + row.commission_amount, 0);
       const tips = rows.reduce((sum, row) => sum + row.tip, 0);
       const days = [...rows, ...productRows].map((row) => row.business_date).sort();
+      // Los vales se descuentan del más viejo al más nuevo, hasta donde alcance lo que se le debe.
+      const advances = await tx<{ id: string; remaining: number }[]>`
+        select id, remaining from live_advances
+        where member_id = ${memberId}::uuid and shop_id = ${ctx.shopId}::uuid and remaining > 0
+        order by created_at
+      `;
+      let available = commission + tips;
+      const deductions: { id: string; amount: number }[] = [];
+      for (const advance of advances) {
+        const amount = Math.min(advance.remaining, available);
+        if (amount <= 0) break;
+        deductions.push({ id: advance.id, amount });
+        available -= amount;
+      }
+      const deducted = commission + tips - available;
       const [payout] = await tx<{ id: string }[]>`
-        insert into payouts (shop_id, member_id, covers_from, covers_until, cuts, commission, tips, paid_by_member_id)
+        insert into payouts (shop_id, member_id, covers_from, covers_until, cuts, commission, tips, advance_deducted, paid_by_member_id)
         values (${ctx.shopId}::uuid, ${memberId}::uuid, ${days[0]}::date, ${days.at(-1)!}::date,
-                ${rows.length}, ${commission}, ${tips}, ${ctx.memberId}::uuid)
+                ${rows.length}, ${commission}, ${tips}, ${deducted}, ${ctx.memberId}::uuid)
         returning id
       `;
+      for (const item of deductions) {
+        await tx`
+          insert into advance_deductions (payout_id, advance_id, shop_id, amount)
+          values (${payout.id}::uuid, ${item.id}::uuid, ${ctx.shopId}::uuid, ${item.amount})
+        `;
+      }
       if (rows.length) {
         await tx`
           insert into payout_items (payout_id, checkout_id, shop_id)
@@ -355,7 +390,7 @@ export async function payBarber(ctx: ShopContext, memberId: string) {
           select ${payout.id}::uuid, unnest(${tx.array(productRows.map((row) => row.id))}::uuid[]), ${ctx.shopId}::uuid
         `;
       }
-      return { id: payout.id, cuts: rows.length, commission, tips, total: commission + tips };
+      return { id: payout.id, cuts: rows.length, commission, tips, advances: deducted, total: commission + tips - deducted };
     });
   } catch (error) {
     if (error instanceof ShopError) throw error;
@@ -403,7 +438,7 @@ export type BarberReport = {
   byDay: { day: string; cuts: number; commission: number; tips: number }[];
   byService: { name: string; cuts: number; charged: number; commission: number }[];
   appointments: { done: number; noShow: number; cancelled: number; pending: number };
-  owed: { cuts: number; products: number; commission: number; tips: number; from: string | null };
+  owed: { cuts: number; products: number; commission: number; tips: number; advances: number; from: string | null };
   checkouts: BarberCheckout[];
   payouts: PayoutRow[];
 };
@@ -486,7 +521,7 @@ export async function barberReport(ctx: ShopContext, memberId: string, from: str
       tx<BarberReport["byService"]>`
         select service_name as name, count(*)::int as cuts,
                sum(charged)::int as charged, sum(commission_amount)::int as commission
-        from live_checkouts
+        from live_service_lines
         where shop_id = ${ctx.shopId}::uuid and member_id = ${memberId}::uuid
           and business_date between ${from}::date and ${to}::date
         group by service_name
@@ -515,6 +550,7 @@ export async function barberReport(ctx: ShopContext, memberId: string, from: str
         )
         select cuts.cuts, products.lines as products,
                (cuts.commission + products.commission)::int as commission, cuts.tips,
+               (select coalesce(sum(a.remaining), 0)::int from live_advances a where a.member_id = ${memberId}::uuid) as advances,
                least(cuts.first_day, products.first_day)::text as "from"
         from cuts, products
       `,
@@ -533,7 +569,7 @@ export async function barberReport(ctx: ShopContext, memberId: string, from: str
         limit 50
       `,
       tx<PayoutRow[]>`
-        select p.id, m.display_name as "memberName", p.cuts, p.commission, p.tips,
+        select p.id, m.display_name as "memberName", p.cuts, p.commission, p.tips, p.advance_deducted as "advanceDeducted",
                p.covers_from::text as "from", p.covers_until::text as "to",
                to_char(p.created_at at time zone s.timezone, 'YYYY-MM-DD HH24:MI') as "paidAt"
         from payouts p
@@ -557,7 +593,7 @@ export async function barberReport(ctx: ShopContext, memberId: string, from: str
       byDay,
       byService,
       appointments: { done: count("done"), noShow: count("no_show"), cancelled: count("cancelled"), pending: count("booked") },
-      owed: owed[0] ?? { cuts: 0, products: 0, commission: 0, tips: 0, from: null },
+      owed: owed[0] ?? { cuts: 0, products: 0, commission: 0, tips: 0, advances: 0, from: null },
       checkouts,
       payouts,
     };

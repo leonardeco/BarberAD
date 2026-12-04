@@ -59,6 +59,15 @@ export function commissionAmount(charged: number, percent: number) {
   return Math.floor((charged * percent) / 100);
 }
 
+// Reparte lo cobrado entre varios servicios en proporción a su precio de lista, en pesos enteros.
+// Los pesos que sobran del redondeo quedan en el último, para que las partes sumen exacto.
+export function splitByPrice(total: number, prices: number[]) {
+  const listTotal = prices.reduce((sum, price) => sum + price, 0);
+  const parts = prices.map((price, index) => (listTotal ? Number((BigInt(total) * BigInt(price)) / BigInt(listTotal)) : index === 0 ? total : 0));
+  parts[parts.length - 1] += total - parts.reduce((sum, part) => sum + part, 0);
+  return parts;
+}
+
 export function formatCop(amount: number) {
   return new Intl.NumberFormat("es-CO", {
     style: "currency",
