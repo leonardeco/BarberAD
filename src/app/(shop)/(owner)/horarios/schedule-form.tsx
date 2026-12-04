@@ -32,14 +32,14 @@ export function ScheduleForm({ member }: { member: MemberSchedule }) {
           const weekday = index + 1;
           const day = member.days.find((item) => item.weekday === weekday);
           return (
-            <li key={weekday} className="grid grid-cols-[7.5rem_1fr_1fr] items-center gap-2">
-              <label className="flex min-h-12 cursor-pointer items-center gap-2 text-sm">
+            <li key={weekday} className="grid grid-cols-2 items-center gap-x-2 sm:grid-cols-[7.5rem_1fr_1fr]">
+              <label className="col-span-2 flex min-h-12 cursor-pointer items-center gap-2 text-sm sm:col-span-1">
                 <input className="h-5 w-5 accent-[#D97706]" defaultChecked={Boolean(day)} name={`d${weekday}_on`} type="checkbox" />
                 {label}
               </label>
               <input
                 aria-label={`${label}, entrada`}
-                className={`${inputClass} px-2`}
+                className={`${inputClass} min-w-0 px-2`}
                 defaultValue={hm(day?.start ?? 9 * 60)}
                 name={`d${weekday}_start`}
                 step={900}
@@ -47,7 +47,7 @@ export function ScheduleForm({ member }: { member: MemberSchedule }) {
               />
               <input
                 aria-label={`${label}, salida`}
-                className={`${inputClass} px-2`}
+                className={`${inputClass} min-w-0 px-2`}
                 defaultValue={hm(day?.end ?? 19 * 60)}
                 name={`d${weekday}_end`}
                 step={900}

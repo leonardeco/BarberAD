@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { registerAction } from "./actions";
 import { AuthFrame } from "@/components/auth-frame";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import { GoogleButton, Legal } from "@/components/auth-extras";
 
 export function RegisterForm({ google }: { google: boolean }) {
@@ -26,7 +27,7 @@ export function RegisterForm({ google }: { google: boolean }) {
           <input className={inputClass} defaultValue={state?.values.email} name="email" type="email" autoComplete="email" required />
         </Field>
         <Field label="Contraseña" hint="Mínimo 8 caracteres.">
-          <input className={inputClass} name="password" type="password" autoComplete="new-password" minLength={8} required />
+          <PasswordInput name="password" autoComplete="new-password" minLength={8} required />
         </Field>
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3">
           <input className="mt-1 h-5 w-5 accent-[#D97706]" defaultChecked name="takesAppointments" type="checkbox" />

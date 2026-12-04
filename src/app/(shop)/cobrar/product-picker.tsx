@@ -35,8 +35,8 @@ export function ProductPicker({
         return (
           <li key={product.id} className={`${cardClass} flex items-center gap-3 px-3 py-2 ${qty ? "border-[#D97706]/60" : ""}`}>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{product.name}</span>
-              <span className="block truncate text-sm text-[#94A3B8]">
+              <span className="block break-words font-medium leading-snug">{product.name}</span>
+              <span className="block break-words text-sm text-[#94A3B8]">
                 {formatCop(product.salePrice)} · quedan {product.stock}
                 {product.brand ? ` · ${product.brand}` : ""}
               </span>

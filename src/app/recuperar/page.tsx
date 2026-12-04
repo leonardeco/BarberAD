@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { confirmResetCodeAction, requestResetAction } from "./actions";
 import { AuthFrame } from "@/components/auth-frame";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 
 export default function RequestResetPage() {
   const [asked, ask, asking] = useActionState(requestResetAction, null);
@@ -41,10 +42,10 @@ export default function RequestResetPage() {
             />
           </Field>
           <Field hint="Mínimo 8 caracteres." label="Contraseña nueva">
-            <input autoComplete="new-password" className={inputClass} minLength={8} name="password" required type="password" />
+            <PasswordInput autoComplete="new-password" minLength={8} name="password" required />
           </Field>
           <Field label="Repítela">
-            <input autoComplete="new-password" className={inputClass} minLength={8} name="confirm" required type="password" />
+            <PasswordInput autoComplete="new-password" minLength={8} name="confirm" required />
           </Field>
           {done?.message ? <Notice tone="error">{done.message}</Notice> : null}
           <button className={buttonClass} disabled={confirming} type="submit">
@@ -71,7 +72,7 @@ export default function RequestResetPage() {
       )}
       <p className="mt-6 text-sm text-[#CBD5E1]">
         Si eres barbero, el dueño también puede ponerte una contraseña nueva desde Equipo.{" "}
-        <Link className="text-[#D97706]" href="/entrar">
+        <Link className="inline-flex min-h-12 items-center text-[#D97706]" href="/entrar">
           Volver a entrar
         </Link>
       </p>

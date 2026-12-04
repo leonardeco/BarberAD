@@ -97,6 +97,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </p>
         <p className="mt-1 text-sm text-[#CBD5E1]">
           {cuts === 1 ? "1 corte" : `${cuts} cortes`} · propinas {formatCop(today.tips)}
+          {owner && today.productSales ? ` · productos ${formatCop(today.productSales)}` : ""}
         </p>
         {owner ? (
           <dl className="mt-5 grid grid-cols-3 gap-2">
@@ -121,8 +122,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <>
             <Stat
               label="Para la barbería"
-              value={formatCop(today.charged - today.commission)}
-              detail={<Link className="text-[#D97706]" href="/reportes">Ver reportes</Link>}
+              value={formatCop(today.charged - today.commission + today.productSales - today.productCost - today.productCommission)}
+              detail={<Link className="inline-flex min-h-12 items-center text-[#D97706]" href="/reportes">Ver reportes</Link>}
             />
             <Stat label="Ticket promedio" value={formatCop(today.averageTicket)} />
             <Stat label="Comisiones" value={formatCop(today.commission)} detail="Lo que se le debe al equipo" />
@@ -150,9 +151,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
       {agenda.appointments.length > 0 ? (
         <section className="mt-8">
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Citas de hoy</h2>
-            <Link className="text-sm text-[#D97706]" href="/agenda">
+            <Link className="inline-flex min-h-12 items-center text-sm text-[#D97706]" href="/agenda">
               Ver agenda
             </Link>
           </div>
@@ -172,7 +173,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                       {item.started ? " · en silla" : ""}
                     </span>
                   </span>
-                  <Link className={`${buttonClass.replace("w-full", "w-auto")} h-10 shrink-0 px-4 text-sm`} href={`/cobrar?cita=${item.id}`}>
+                  <Link className={`${buttonClass.replace("w-full", "w-auto")} shrink-0 px-4 text-sm`} href={`/cobrar?cita=${item.id}`}>
                     Cobrar
                   </Link>
                 </li>

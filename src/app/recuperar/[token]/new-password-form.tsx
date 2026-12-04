@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { resetPasswordAction } from "../actions";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 
 export function NewPasswordForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(resetPasswordAction, null);
@@ -21,10 +22,10 @@ export function NewPasswordForm({ token }: { token: string }) {
     <form action={action} className="mt-8 flex flex-col gap-4">
       <input name="token" type="hidden" value={token} />
       <Field hint="Mínimo 8 caracteres." label="Contraseña nueva">
-        <input autoComplete="new-password" className={inputClass} minLength={8} name="password" required type="password" />
+        <PasswordInput autoComplete="new-password" minLength={8} name="password" required />
       </Field>
       <Field label="Repítela">
-        <input autoComplete="new-password" className={inputClass} minLength={8} name="confirm" required type="password" />
+        <PasswordInput autoComplete="new-password" minLength={8} name="confirm" required />
       </Field>
       {state?.message ? <Notice tone="error">{state.message}</Notice> : null}
       <button className={buttonClass} disabled={pending} type="submit">

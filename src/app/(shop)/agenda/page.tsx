@@ -124,7 +124,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                             </p>
                             {item.status === "booked" ? (
                               <div className="mt-3 flex flex-col gap-2">
-                                <Link className={`${buttonClass} h-11`} href={`/cobrar?cita=${item.id}`}>
+                                <Link className={`${buttonClass}`} href={`/cobrar?cita=${item.id}`}>
                                   <Check aria-hidden="true" size={18} /> Terminar y cobrar
                                 </Link>
                                 <div className="grid grid-cols-2 gap-2">
@@ -132,14 +132,14 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                     <form action={moveAppointmentAction} className={item.clientPhone ? "" : "col-span-2"}>
                                       <input name="appointmentId" type="hidden" value={item.id} />
                                       <input name="step" type="hidden" value={item.confirmed ? "start" : "confirm"} />
-                                      <button className={`${quietButtonClass} h-10 w-full`} type="submit">
+                                      <button className={`${quietButtonClass} h-12 w-full`} type="submit">
                                         {item.confirmed ? "Llegó, en silla" : "Marcar confirmada"}
                                       </button>
                                     </form>
                                   )}
                                   {item.clientPhone ? (
                                     <a
-                                      className={`${quietButtonClass} h-10 ${item.started ? "col-span-2" : ""}`}
+                                      className={`${quietButtonClass} h-12 ${item.started ? "col-span-2" : ""}`}
                                       href={whatsapp(item, ctx.shopName, ctx.timezone)}
                                       rel="noreferrer"
                                       target="_blank"
@@ -149,7 +149,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                   ) : null}
                                 </div>
                                 <details className="group">
-                                  <summary className="flex min-h-10 cursor-pointer list-none items-center text-sm text-[#94A3B8]">
+                                  <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#94A3B8]">
                                     <span className="group-open:hidden">Más opciones</span>
                                     <span className="hidden group-open:inline">Cerrar</span>
                                   </summary>
@@ -158,14 +158,14 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                       <form action={moveAppointmentAction}>
                                         <input name="appointmentId" type="hidden" value={item.id} />
                                         <input name="step" type="hidden" value="no_show" />
-                                        <button className={`${quietButtonClass} h-10 w-full`} type="submit">
+                                        <button className={`${quietButtonClass} h-12 w-full`} type="submit">
                                           No vino
                                         </button>
                                       </form>
                                     ) : null}
                                     <form action={cancelAppointmentAction}>
                                       <input name="appointmentId" type="hidden" value={item.id} />
-                                      <button className={`${quietButtonClass} h-10 w-full`} type="submit">
+                                      <button className={`${quietButtonClass} h-12 w-full`} type="submit">
                                         Cancelar cita
                                       </button>
                                     </form>

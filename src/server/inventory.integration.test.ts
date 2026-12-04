@@ -80,6 +80,7 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     const today = await shop.listToday(owner);
     assert.equal(today.expectedCash, 20000 + 50000);
     assert.equal(today.productSales, 80000);
+    assert.equal(today.productCost, 2 * 15000 + 18000, "Hoy conoce el costo para calcular lo que le queda a la barbería");
     assert.equal(today.sales.length, 2);
 
     // Movimientos del dueño: entrada, uso en la silla y ajuste con motivo.

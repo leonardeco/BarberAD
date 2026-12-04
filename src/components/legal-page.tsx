@@ -5,7 +5,7 @@ import { Logo } from "./logo";
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10">
-      <Link href="/">
+      <Link className="inline-flex min-h-12 items-center" href="/">
         <Logo size={32} />
       </Link>
       <h1 className="mt-8 text-3xl font-semibold tracking-tight">{title}</h1>

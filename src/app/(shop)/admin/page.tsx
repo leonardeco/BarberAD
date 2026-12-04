@@ -137,13 +137,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   30 días: {shop.cuts30} cortes · {formatCop(shop.charged30)} · {shop.online30} reservas en línea
                 </p>
                 <details className="group mt-2 border-t border-white/5 pt-1">
-                  <summary className="flex min-h-10 cursor-pointer list-none items-center text-sm text-[#D97706]">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#D97706]">
                     <span className="group-open:hidden">Soporte</span>
                     <span className="hidden group-open:inline">Cerrar</span>
                   </summary>
                   <div className="flex flex-col gap-2 pb-1">
                     {shop.phone ? (
-                      <a className={`${quietButtonClass} h-10 text-xs`} href={`https://wa.me/${shop.phone.replace(/\D/g, "")}`} rel="noreferrer" target="_blank">
+                      <a className={`${quietButtonClass} h-12 text-sm`} href={`https://wa.me/${shop.phone.replace(/\D/g, "")}`} rel="noreferrer" target="_blank">
                         Escribirle por WhatsApp
                       </a>
                     ) : null}
