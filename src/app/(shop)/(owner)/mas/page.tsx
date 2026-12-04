@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Crown, ShieldCheck, BarChart3, BellRing, ChevronRight, HandCoins, Clock, Contact, Scissors, UserRound, Users } from "lucide-react";
+import { Crown, ShieldCheck, BarChart3, BellRing, ChevronRight, HandCoins, Clock, Contact, Package, Scissors, UserRound, Users } from "lucide-react";
 import { PageTitle, cardClass } from "@/components/ui";
 import { shopSlug } from "@/server/agenda";
 import { appUrl } from "@/server/mail";
@@ -16,6 +16,7 @@ const items = [
   { href: "/liquidar", label: "Liquidar comisiones", detail: "Lo que le debes a cada barbero", icon: HandCoins },
   { href: "/clientes", label: "Clientes", detail: "Historial, notas y WhatsApp", icon: Contact },
   { href: "/servicios", label: "Servicios", detail: "Tu carta y sus precios", icon: Scissors },
+  { href: "/inventario", label: "Inventario", detail: "Productos, existencias y lo que se acaba", icon: Package },
   { href: "/equipo", label: "Equipo", detail: "Barberos y comisiones", icon: Users },
   { href: "/horarios", label: "Horarios", detail: "Quién atiende y cuándo", icon: Clock },
   { href: "/plan", label: "Tu plan", detail: "Gratis o Pro, y lo que llevas usado", icon: Crown },

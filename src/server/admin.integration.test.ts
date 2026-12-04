@@ -26,6 +26,8 @@ test("códigos de 4 dígitos y panel de administrador", async () => {
   const mail = captureMail();
   try {
     delete process.env.RESEND_API_KEY;
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASSWORD;
     process.env.ADMIN_EMAILS = "Jefe@Admin.test";
     process.env.ADMIN_RECOVERY_EMAIL = "soporte@admin.test";
 

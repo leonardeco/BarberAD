@@ -60,6 +60,7 @@ type AppointmentRow = {
   client_name: string;
   phone: string;
   service_name: string;
+  has_service: boolean;
   member_name: string;
   starts_at: Date;
   client_token: string;
@@ -77,7 +78,8 @@ export async function reminderQueue(ctx: ShopContext) {
     const bookingLink = `${base}/r/${shop.slug}`;
 
     const appointmentQuery = (kind: "tomorrow" | "soon" | "thanks") => tx<AppointmentRow[]>`
-      select a.id, c.name as client_name, c.phone, a.service_name, m.display_name as member_name,
+      select a.id, c.name as client_name, c.phone, a.service_name, a.service_id is not null as has_service,
+             m.display_name as member_name,
              a.starts_at, a.client_token
       from appointments a
       join clients c on c.id = a.client_id
@@ -105,7 +107,7 @@ export async function reminderQueue(ctx: ShopContext) {
         barberia: shop.name,
         fecha: longDate(row.starts_at, shop.timezone),
         hora: timeLabel(row.starts_at, shop.timezone),
-        servicio: row.service_name,
+        servicio: row.has_service ? row.service_name : "tu corte",
         barbero: row.member_name,
         cancelar: `${base}/c/${row.client_token}`,
         enlace: bookingLink,

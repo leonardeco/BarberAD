@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
-import { PageTitle, cardClass, quietButtonClass } from "@/components/ui";
+import { PageTitle, cardClass } from "@/components/ui";
 import { formatCop } from "@/server/money";
 import { getShopContext } from "@/server/session";
 import { listServices } from "@/server/shop";
-import { addTemplateAction, deactivateServiceAction } from "./actions";
+import { addTemplateAction } from "./actions";
+import { ServiceActions } from "./service-actions";
 import { ServiceForm } from "./service-form";
 
 export const metadata = { title: "Servicios" };
@@ -72,29 +73,16 @@ export default async function ServicesPage() {
                   </div>
                   <p className="text-lg font-semibold tabular-nums">{formatCop(service.list_price)}</p>
                 </div>
-                {service.active ? (
-                  <details className="group mt-3 border-t border-white/5 pt-3">
-                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-[#D97706]">
-                      <span className="group-open:hidden">Editar</span>
-                      <span className="hidden group-open:inline">Cerrar</span>
-                    </summary>
-                    <ServiceForm
-                      service={{
-                        id: service.id,
-                        name: service.name,
-                        durationMin: service.duration_min,
-                        listPrice: service.list_price,
-                        commissionPercent: service.commission_percent,
-                      }}
-                    />
-                    <form action={deactivateServiceAction} className="mt-2">
-                      <input name="serviceId" type="hidden" value={service.id} />
-                      <button className={`${quietButtonClass} w-full`} type="submit">
-                        Desactivar servicio
-                      </button>
-                    </form>
-                  </details>
-                ) : null}
+                <ServiceActions
+                  active={service.active}
+                  service={{
+                    id: service.id,
+                    name: service.name,
+                    durationMin: service.duration_min,
+                    listPrice: service.list_price,
+                    commissionPercent: service.commission_percent,
+                  }}
+                />
               </li>
             ))}
           </ul>

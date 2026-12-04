@@ -43,18 +43,20 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 - **Registro.** Su nombre, el de la barbería, su WhatsApp, el correo y la contraseña, o con un toque en "Continuar con Google". Gratis y sin tarjeta.
 - **Plan.** Gratis: hasta 2 barberos además del dueño y 50 reservas en línea al mes (agendar a mano no cuenta). Pro: todo ilimitado, **$20.000 al mes**, pagado por adelantado con Wompi (tarjeta, PSE, Nequi): 1 mes $20.000, 6 meses $108.000 (10% menos) o 12 meses $192.000 (20% menos). Se activa cuando Wompi confirma el pago y no se renueva solo.
 - **Guía de inicio.** Al entrar, Hoy muestra cuatro pasos: armar la carta, cobrar el primer corte, sumar al equipo y completar los datos de la barbería. Se marcan solos y la guía desaparece cuando están todos, o antes si la oculta.
-- **Servicios.** Nombre, duración y precio en pesos enteros. Trae plantillas de un toque (corte clásico, fade, barba, corte + barba, infantil, cejas) y cada servicio se puede editar o desactivar.
+- **Servicios.** Nombre, duración y precio en pesos enteros. Trae plantillas de un toque (corte clásico, fade, barba, corte + barba, infantil, cejas) y cada servicio se puede editar o eliminar. Eliminarlo lo saca de la carta sin tocar los cobros ni las citas que ya tiene.
 - **Equipo.** Cada barbero con su correo, una contraseña inicial y su porcentaje de comisión. Después puede cambiarle la comisión, que aplica desde el siguiente cobro, o ponerle una contraseña nueva si la olvidó.
 - **Hoy.** Las citas que faltan por atender, con botón para cobrarlas. Lo cobrado por método de pago, el ticket promedio, las comisiones que se le deben al equipo, el efectivo que debe haber en la gaveta, los descuentos con su motivo y lo que hizo cada barbero.
 - **Reportes.** Hoy, ayer, esta semana, este mes, el mes pasado o un rango de fechas. Lo principal es **cuánto le queda a la barbería**: lo cobrado menos las comisiones del equipo (lo que cobra el dueño con sus manos es todo de la barbería, y las propinas son de los barberos). Compara contra el período anterior y muestra cortes, ticket promedio, métodos de pago, día a día, por servicio y por barbero (su comisión, lo que deja a la barbería y qué tanto se llenó su agenda), y cuántas citas se atendieron, no vinieron o se cancelaron. Se baja a Excel.
 - **Liquidar comisiones.** Lo que se le debe a cada barbero desde su último pago: comisión más propinas, que entraron a la caja. Al marcarlo como pagado queda registrado con los cobros exactos que cubre; un cobro no se paga dos veces y uno que entre mientras se liquida queda para el siguiente pago.
+- **Inventario (plan Pro).** Productos con precio de venta, costo, unidades, mínimo y comisión opcional para el barbero. Se agregan, editan y eliminan; las entradas de mercancía suman, y el uso en la silla o una corrección de conteo restan con motivo. Las existencias nunca se escriben a mano: salen de esos movimientos, que no se borran. Avisa en Hoy cuando algo llega a su mínimo. En Gratis la pantalla se ve bloqueada; si el Pro vence, los productos se guardan pero no se venden hasta renovar.
+- **Venta de productos.** En Cobrar, el dueño o el barbero agrega productos al cobro del corte o vende solo productos. No deja vender más de lo que hay, ni aunque dos vendan el último al tiempo. Lo vendido entra en la caja, en Reportes (con la ganancia de cada producto: venta menos costo y comisión) y en la liquidación del barbero. Anular el corte anula sus productos y devuelve las unidades; una venta suelta se anula desde Hoy.
 - **Comisión por servicio.** Opcional: por ejemplo 50% en cortes y 30% en barba. Si el servicio no la tiene, se usa la del barbero.
 - **Cobrar a nombre de un barbero.** El dueño elige quién atendió; el cobro y la comisión quedan a nombre de ese barbero.
 - **Anular un cobro.** Si se cobró mal, el dueño lo anula desde Hoy con un motivo. El cobro no se borra: queda tachado en "Anulados hoy" y deja de contar en la caja, los reportes y la liquidación. Si venía de una cita, la cita vuelve a quedar por cobrar. No se puede anular con la caja de ese día cerrada ni si la comisión ya se le pagó al barbero.
 - **Caja.** El efectivo esperado contra el contado, con lo que sobra o falta, y los últimos siete cierres. Cerrada, ese día no recibe otro cobro.
 - **Mi cuenta.** Teléfono, dirección, Instagram y una descripción de la barbería, que salen en la página pública, y el cambio de contraseña.
 
-- **Agenda.** El día de cada barbero con sus citas, quién reservó en línea, botón de WhatsApp y cancelar. Desde ahí también se agenda a mano.
+- **Agenda.** El día de cada barbero con sus citas, quién reservó en línea, botón de WhatsApp y cancelar. Desde ahí también se agenda a mano: solo el día, la hora y el barbero son obligatorios. Sin servicio la cita ocupa 30 minutos y el servicio se elige al cobrar; sin WhatsApp no se crea ficha de cliente ni hay avisos.
 - **Enlace de reservas.** Cada barbería tiene su página pública (`/r/nombre-de-la-barberia`), con su descripción, dirección y botón de mapa, horario, WhatsApp e Instagram, y una vista previa con imagen al compartirla por WhatsApp. En ella el cliente elige servicio, barbero o "con quien esté libre", día y hora, y deja su nombre y WhatsApp. Solo ve horas libres dentro del horario, y la base de datos impide que dos citas del mismo barbero se crucen. Un mismo número puede tener máximo 3 citas pendientes.
 - **Horarios.** Quién recibe citas y de qué hora a qué hora trabaja cada día. Los barberos nuevos arrancan de lunes a sábado, de 9:00 a 19:00; el dueño también, si al registrarse marca que atiende.
 - **De la cita al cobro.** Cada cita pasa de reservada a confirmada, en silla y atendida. "Terminar y cobrar" abre el cobro con el servicio, el barbero y el precio de la cita; al confirmar, la cita queda atendida y no se puede cobrar dos veces. Si el dueño cobra la cita de un barbero, el cobro y la comisión quedan a nombre del barbero. "No vino" se marca cuando ya pasó la hora. El botón de WhatsApp abre un mensaje listo para confirmar la cita.
@@ -65,7 +67,7 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 **El barbero**
 
 - **Cobrar.** Servicio, valor y método: efectivo, transferencia o tarjeta. Si el valor baja del precio, pide el motivo del descuento. La propina va aparte y no entra en la comisión.
-- **Hoy.** Su comisión, sus cortes y sus propinas del día. No ve lo de los demás.
+- **Mi panel.** Su comisión, cortes, lo cobrado, propinas y descuentos por día, semana, mes, mes pasado o un rango de fechas, comparado con el período anterior. Muestra el día a día, lo que hizo por servicio, sus citas, sus cobros (los anulados salen tachados y no cuentan), **lo que le deben** desde su último pago y los pagos que ha recibido. No ve lo de los demás. El dueño ve el mismo panel de cada barbero desde Reportes → "Ver su panel".
 - **Agenda.** Solo la suya. Puede agendar y cancelar sus propias citas.
 - **Avisos.** Los recordatorios y agradecimientos de sus propias citas.
 
@@ -102,7 +104,7 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 | `SESSION_SECRET` | Secreto con el que se guarda la sesión. |
 | `APP_URL` | Dirección pública de la app, para armar el enlace de recuperación. |
 
-En local, sin `RESEND_API_KEY`, el enlace para recuperar la contraseña sale en la consola donde corre `npm run dev`.
+En local, sin correo configurado (`SMTP_USER` y `SMTP_PASSWORD`, o `RESEND_API_KEY`), el código para recuperar la contraseña sale en la consola donde corre `npm run dev`.
 
 ## Comandos
 
@@ -137,7 +139,7 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
    npm run db:migrate
    ```
    Crea el rol `barberad_app`, con el que entra la app y que no puede saltarse la seguridad por filas, y aplica las migraciones que falten.
-3. **Correo.** Crea una cuenta en [Resend](https://resend.com), verifica tu dominio y copia la clave de la API.
+3. **Correo.** Los códigos salen desde una cuenta de Gmail. En esa cuenta activa la verificación en dos pasos y crea una contraseña de aplicación en https://myaccount.google.com/apppasswords. Esa cuenta va en `SMTP_USER` y la contraseña de 16 letras en `SMTP_PASSWORD`. Gmail permite unos 500 correos al día. Si más adelante tienes dominio propio, puedes usar Resend en su lugar con `RESEND_API_KEY`.
 4. **Vercel.** Importa el repositorio y define las variables de abajo. La app usa la misma `DATABASE_ADMIN_URL` para saber a qué servidor ir, pero entra con `barberad_app`. Si usas el host con `-pooler` de Neon, se ajusta solo.
 
 | Variable | Para qué sirve |
@@ -147,11 +149,14 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
 | `DATABASE_URL` | Opcional: la cadena completa con la que entra la app, si prefieres darla tú. |
 | `SESSION_SECRET` | Obligatorio en producción: al menos 32 caracteres. Sácalo con `openssl rand -base64 48`. Con el de ejemplo, la app no arranca. |
 | `APP_URL` | La dirección pública, por ejemplo `https://barberad.co`. Arma los enlaces de reservas, de citas y de recuperación. |
-| `RESEND_API_KEY` | Clave de Resend para enviar el correo de recuperación. |
-| `MAIL_FROM` | Remitente, por ejemplo `BarberAD <hola@barberad.co>`, con un dominio verificado en Resend. |
+| `SMTP_USER` | Cuenta de Gmail que envía los códigos de recuperación. |
+| `SMTP_PASSWORD` | Contraseña de aplicación de esa cuenta (no la contraseña normal de Gmail). |
+| `SMTP_HOST`, `SMTP_PORT` | Opcionales. Por defecto `smtp.gmail.com` y `465`. |
+| `MAIL_FROM` | Opcional. Por defecto `BarberAD <SMTP_USER>`; Gmail solo deja enviar como esa misma cuenta. |
+| `RESEND_API_KEY` | Alternativa a Gmail: clave de Resend, con `MAIL_FROM` en un dominio verificado. Si están las dos, se usa Gmail. |
 | `PG_MAX` | Opcional: conexiones por instancia. Por defecto 3 con base remota. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Activan "Continuar con Google". Créalos en Google Cloud → Credenciales → ID de cliente OAuth (aplicación web), con la URI de redirección `<APP_URL>/auth/google/callback`. |
-| `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET` | Activan el pago del plan Pro. Salen del panel de Wompi → Desarrolladores. En ese mismo panel, la URL de eventos es `<APP_URL>/api/wompi`. |
+| `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET` | Activan el pago del plan Pro. Salen del panel de Wompi → Desarrolladores → Secretos para integración técnica: llave pública, secreto de integridad y secreto de eventos. En ese mismo panel, la URL de eventos es `<APP_URL>/api/wompi`. Prueba primero con las llaves de Sandbox (`pub_test_…`) y la tarjeta de prueba de Wompi; después cambia a las de Producción (`pub_prod_…`). El aviso de Wompi no llega a `localhost`: pruébalo en una URL pública, como la vista previa de Vercel. |
 | `ADMIN_EMAILS` | Correos de administrador, separados por coma. Van en `.env.local` y en Vercel, no en el código: el repositorio es público. |
 | `ADMIN_RECOVERY_EMAIL` | Correo donde llegan los códigos del administrador. |
 | `PLAN_PRO_PRICE` | Precio del plan Pro en pesos por mes. Por defecto 20000; los descuentos de 6 y 12 meses se calculan solos sobre ese valor. Los límites del plan Gratis están en `src/server/plans.ts` y en la migración 0009. |

@@ -14,7 +14,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const clients = await listClients(ctx, q);
   return (
     <>
-      <PageTitle title="Clientes" detail="Se crean solos cuando alguien reserva o le agendas una cita." />
+      <PageTitle title="Clientes" detail="Se crean solos cuando alguien reserva o agendas una cita con su WhatsApp." />
       <form className="mb-6 flex gap-2" role="search">
         <input aria-label="Buscar cliente" className={inputClass} defaultValue={q} name="q" placeholder="Nombre o WhatsApp" />
         <button aria-label="Buscar" className={`${quietButtonClass} w-12 shrink-0 px-0`} type="submit">

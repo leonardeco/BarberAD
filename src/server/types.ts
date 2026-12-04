@@ -21,4 +21,5 @@ export type CheckoutReceipt = {
   tip: number;
   commissionAmount: number;
   paymentMethod: PaymentMethod;
+  products?: { productName: string; qty: number; total: number; commission: number }[];
 };

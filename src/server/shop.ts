@@ -3,6 +3,7 @@ import { ShopError, messageFromDatabase } from "./errors";
 import { MAX_DRAWER_PESOS, commissionAmount, deriveMoney, wholePesos } from "./money";
 import type { CheckoutReceipt, PaymentMethod, ShopContext } from "./types";
 import { checkCommission, checkDuration, cleanName } from "./validation";
+import { cleanItems, insertSaleLines, voidSaleLines, type SaleItem, type SoldLine } from "./inventory";
 
 function guard(error: unknown): never {
   if (error instanceof ShopError) throw error;
@@ -59,18 +60,22 @@ export async function updateService(
     update services
     set name = ${name}, duration_min = ${input.durationMin}, list_price = ${input.listPrice},
         commission_percent = ${servicePercent}
-    where id = ${serviceId}::uuid and shop_id = ${ctx.shopId}::uuid
+    where id = ${serviceId}::uuid and shop_id = ${ctx.shopId}::uuid and deleted_at is null
     returning id
   `);
   if (!rows[0]) throw new ShopError("Ese servicio no existe.");
 }
 
-export async function deactivateService(ctx: ShopContext, serviceId: string) {
-  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede desactivar servicios.");
-  await withShop(ctx, (tx) => tx`
-    update services set active = false
-    where id = ${serviceId}::uuid and shop_id = ${ctx.shopId}::uuid
+// No borra la fila: los cobros y las citas que ya la usan siguen intactos.
+export async function deleteService(ctx: ShopContext, serviceId: string) {
+  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede eliminar servicios.");
+  if (!/^[0-9a-f-]{36}$/i.test(serviceId)) throw new ShopError("Ese servicio no existe.");
+  const rows = await withShop(ctx, (tx) => tx`
+    update services set active = false, deleted_at = now()
+    where id = ${serviceId}::uuid and shop_id = ${ctx.shopId}::uuid and deleted_at is null
+    returning id
   `);
+  if (!rows[0]) throw new ShopError("Ese servicio no existe.");
 }
 
 export async function listServices(ctx: ShopContext, activeOnly: boolean) {
@@ -79,6 +84,7 @@ export async function listServices(ctx: ShopContext, activeOnly: boolean) {
     from services
     where shop_id = ${ctx.shopId}::uuid
       and (${activeOnly} = false or active = true)
+      and deleted_at is null
     order by active desc, name
   `);
 }
@@ -244,8 +250,10 @@ export async function completeCheckout(
     clientKey: string;
     appointmentId?: string | null;
     memberId?: string | null;
+    products?: SaleItem[];
   },
 ): Promise<CheckoutReceipt> {
+  const items = cleanItems(input.products);
   if (!methods.has(input.paymentMethod as PaymentMethod)) {
     throw new ShopError("Elige efectivo, transferencia o tarjeta.");
   }
@@ -263,7 +271,8 @@ export async function completeCheckout(
         from checkouts
         where shop_id = ${ctx.shopId}::uuid and client_key = ${input.clientKey}::uuid
       `;
-      if (existing[0]) return existing[0];
+      // Reintento del mismo cobro (sin señal, doble toque): se devuelve el que ya quedó.
+      if (existing[0]) return { ...existing[0], products: await savedLines(tx, ctx, input.clientKey) };
 
       // Por defecto cobra quien está en sesión, con su comisión. Si viene de una cita,
       // el cobro es del barbero de la cita, al precio que tenía cuando se reservó.
@@ -276,7 +285,7 @@ export async function completeCheckout(
         if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) throw new ShopError("Esa cita no existe.");
         const rows = await tx<{
           member_id: string;
-          service_id: string;
+          service_id: string | null;
           service_name: string;
           list_price: number;
           status: string;
@@ -286,7 +295,7 @@ export async function completeCheckout(
                  case when m.role = 'owner' then 100 else coalesce(v.commission_percent, m.commission_percent) end as commission_percent
           from appointments a
           join shop_members m on m.id = a.member_id
-          join services v on v.id = a.service_id
+          left join services v on v.id = a.service_id
           where a.id = ${appointmentId}::uuid and a.shop_id = ${ctx.shopId}::uuid
           for update of a
         `;
@@ -298,9 +307,28 @@ export async function completeCheckout(
           throw new ShopError("Esa cita es de otro barbero.");
         }
         memberId = appointment.member_id;
-        commissionPercent = appointment.commission_percent;
-        serviceId = appointment.service_id;
-        service = { name: appointment.service_name, list_price: appointment.list_price };
+        if (appointment.service_id) {
+          commissionPercent = appointment.commission_percent;
+          serviceId = appointment.service_id;
+          service = { name: appointment.service_name, list_price: appointment.list_price };
+        } else {
+          // La cita se agendó sin servicio: manda el que se elige al cobrar.
+          const chosen = await tx<{ name: string; list_price: number; commission_percent: number }[]>`
+            select v.name, v.list_price,
+                   case when m.role = 'owner' then 100 else coalesce(v.commission_percent, m.commission_percent) end as commission_percent
+            from services v
+            join shop_members m on m.id = ${memberId}::uuid and m.shop_id = v.shop_id
+            where v.id = ${serviceId}::uuid and v.shop_id = ${ctx.shopId}::uuid and v.active
+          `;
+          if (chosen[0]) {
+            service = chosen[0];
+            commissionPercent = chosen[0].commission_percent;
+            await tx`
+              update appointments set service_id = ${serviceId}::uuid, service_name = ${chosen[0].name}, list_price = ${chosen[0].list_price}
+              where id = ${appointmentId}::uuid and shop_id = ${ctx.shopId}::uuid
+            `;
+          }
+        }
       } else {
         // El dueño puede registrar el cobro a nombre de un barbero.
         if (input.memberId && input.memberId !== ctx.memberId) {
@@ -343,18 +371,135 @@ export async function completeCheckout(
                   commission_amount as "commissionAmount",
                   payment_method as "paymentMethod"
       `;
+      const products = await insertSaleLines(tx, ctx, {
+        memberId,
+        checkoutId: inserted[0].id,
+        saleKey: input.clientKey,
+        day,
+        paymentMethod,
+        items,
+      });
       if (appointmentId) {
         await tx`
           update appointments set status = 'done', closed_at = now()
           where id = ${appointmentId}::uuid and shop_id = ${ctx.shopId}::uuid
         `;
       }
-      return inserted[0];
+      return { ...inserted[0], products };
     });
   } catch (error) {
     guard(error);
   }
 }
+
+async function savedLines(tx: ShopTx, ctx: ShopContext, saleKey: string): Promise<SoldLine[]> {
+  return tx<SoldLine[]>`
+    select product_name as "productName", qty, total, commission_amount as commission
+    from live_product_sales
+    where shop_id = ${ctx.shopId}::uuid and sale_key = ${saleKey}::uuid
+    order by product_name
+  `;
+}
+
+// Venta de productos sin corte. La comisión va a quien vende (o al barbero que elija el dueño).
+export async function sellProducts(
+  ctx: ShopContext,
+  input: { items: SaleItem[]; paymentMethod: string; clientKey: string; memberId?: string | null },
+): Promise<{ saleKey: string; lines: SoldLine[]; total: number; commission: number }> {
+  if (!methods.has(input.paymentMethod as PaymentMethod)) throw new ShopError("Elige efectivo, transferencia o tarjeta.");
+  if (!/^[0-9a-f-]{36}$/i.test(input.clientKey)) throw new ShopError("No se pudo confirmar la venta. Inténtalo de nuevo.");
+  const items = cleanItems(input.items);
+  if (items.length === 0) throw new ShopError("Agrega al menos un producto.");
+  let memberId = ctx.memberId;
+  if (input.memberId && input.memberId !== ctx.memberId) {
+    if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede vender a nombre de otro.");
+    if (!/^[0-9a-f-]{36}$/i.test(input.memberId)) throw new ShopError("Ese barbero no existe.");
+    memberId = input.memberId;
+  }
+  const summary = (lines: SoldLine[]) => ({
+    saleKey: input.clientKey,
+    lines,
+    total: lines.reduce((sum, line) => sum + line.total, 0),
+    commission: lines.reduce((sum, line) => sum + line.commission, 0),
+  });
+  try {
+    return await withShop(ctx, async (tx) => {
+      // La clave de un cobro o de una venta anulada no sirve para otra venta.
+      const [used] = await tx<{ taken: boolean }[]>`
+        select exists (select 1 from checkouts where shop_id = ${ctx.shopId}::uuid and client_key = ${input.clientKey}::uuid) as taken
+      `;
+      if (used.taken) throw new ShopError("No se pudo confirmar la venta. Vuelve a empezarla.");
+      const saved = await savedLines(tx, ctx, input.clientKey);
+      if (saved.length) return summary(saved);
+      const before = await tx`select 1 from product_sales where shop_id = ${ctx.shopId}::uuid and sale_key = ${input.clientKey}::uuid limit 1`;
+      if (before.length) throw new ShopError("Esa venta se anuló. Vuelve a empezarla.");
+      const [member] = await tx<{ id: string }[]>`
+        select id from shop_members where id = ${memberId}::uuid and shop_id = ${ctx.shopId}::uuid and active
+      `;
+      if (!member) throw new ShopError("Ese barbero no existe.");
+      const day = await businessDate(tx, ctx);
+      await tx`
+        insert into cash_drawers (shop_id, business_date, status)
+        values (${ctx.shopId}::uuid, ${day}::date, 'open')
+        on conflict (shop_id, business_date) do nothing
+      `;
+      const lines = await insertSaleLines(tx, ctx, {
+        memberId,
+        checkoutId: null,
+        saleKey: input.clientKey,
+        day,
+        paymentMethod: input.paymentMethod as PaymentMethod,
+        items,
+      });
+      return summary(lines);
+    });
+  } catch (error) {
+    guard(error);
+  }
+}
+
+// Anula una venta de productos sin corte. Las unidades vuelven al inventario.
+export async function voidProductSale(ctx: ShopContext, saleKey: string, reason: string) {
+  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede anular una venta.");
+  if (!/^[0-9a-f-]{36}$/i.test(saleKey)) throw new ShopError("Esa venta no existe.");
+  const why = reason.trim();
+  if (!why) throw new ShopError("Escribe por qué la anulas.");
+  if (why.length > 120) throw new ShopError("El motivo es demasiado largo (máximo 120 caracteres).");
+  try {
+    await withShop(ctx, async (tx) => {
+      const rows = await tx<{ member_id: string; business_date: string; checkout_id: string | null }[]>`
+        select member_id, business_date::text as business_date, checkout_id
+        from product_sales where shop_id = ${ctx.shopId}::uuid and sale_key = ${saleKey}::uuid
+        limit 1
+      `;
+      const sale = rows[0];
+      if (!sale) throw new ShopError("Esa venta no existe.");
+      if (sale.checkout_id) throw new ShopError("Esos productos se vendieron con un corte: anula el cobro del corte.");
+      await tx`select id from shop_members where id = ${sale.member_id}::uuid for update`;
+      const drawer = await tx<{ status: string }[]>`
+        select status from cash_drawers
+        where shop_id = ${ctx.shopId}::uuid and business_date = ${sale.business_date}::date
+        for update
+      `;
+      if (drawer[0]?.status === "closed") throw new ShopError("La caja de ese día ya se cerró; no se puede anular.");
+      const voided = await voidSaleLines(tx, ctx, { saleKey }, why);
+      if (voided === 0) throw new ShopError("Esa venta ya estaba anulada.");
+    });
+  } catch (error) {
+    guard(error);
+  }
+}
+
+export type TodaySale = {
+  saleKey: string;
+  checkoutId: string | null;
+  sellerName: string;
+  time: string;
+  paymentMethod: PaymentMethod;
+  lines: { productName: string; qty: number; total: number }[];
+  total: number;
+  commission: number;
+};
 
 export type TodayCheckout = CheckoutReceipt & {
   barberName: string;
@@ -400,7 +545,42 @@ export async function listToday(ctx: ShopContext) {
       where c.shop_id = ${ctx.shopId}::uuid and c.business_date = ${day}::date
       order by c.completed_at desc
     `;
+    const saleRows = await tx<{
+      sale_key: string; checkout_id: string | null; seller: string; is_owner: boolean; member_id: string;
+      time: string; payment_method: PaymentMethod; product_name: string; qty: number; total: number; commission: number;
+    }[]>`
+      select p.sale_key, p.checkout_id, m.display_name as seller, (m.role = 'owner') as is_owner, p.member_id,
+             to_char(p.completed_at at time zone s.timezone, 'HH24:MI') as time, p.payment_method,
+             p.product_name, p.qty, p.total, p.commission_amount as commission
+      from live_product_sales p
+      join shop_members m on m.id = p.member_id
+      join shops s on s.id = p.shop_id
+      where p.shop_id = ${ctx.shopId}::uuid and p.business_date = ${day}::date
+      order by p.completed_at desc, p.product_name
+    `;
+    const sales = new Map<string, TodaySale>();
+    let productSales = 0;
+    let productCommission = 0;
+    for (const row of saleRows) {
+      const sale = sales.get(row.sale_key) ?? {
+        saleKey: row.sale_key,
+        checkoutId: row.checkout_id,
+        sellerName: row.seller,
+        time: row.time,
+        paymentMethod: row.payment_method,
+        lines: [],
+        total: 0,
+        commission: 0,
+      };
+      sale.lines.push({ productName: row.product_name, qty: row.qty, total: row.total });
+      sale.total += row.total;
+      sale.commission += row.commission;
+      sales.set(row.sale_key, sale);
+      productSales += row.total;
+      if (!row.is_owner) productCommission += row.commission;
+    }
     const byMethod = { cash: 0, transfer: 0, card: 0 };
+    for (const sale of sales.values()) byMethod[sale.paymentMethod] += sale.total;
     const barbers = new Map<string, BarberDay>();
     let charged = 0;
     let tips = 0;
@@ -439,6 +619,9 @@ export async function listToday(ctx: ShopContext) {
     return {
       day,
       voided,
+      sales: [...sales.values()],
+      productSales,
+      productCommission,
       drawerStatus: drawer[0]?.status ?? "open",
       checkouts,
       expectedCash: byMethod.cash,
@@ -523,9 +706,14 @@ async function listInside(tx: ShopTx, ctx: ShopContext, day: string) {
     from live_checkouts
     where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date
   `;
-  const expectedCash = checkouts
-    .filter((row) => row.payment_method === "cash")
-    .reduce((sum, row) => sum + row.charged + row.tip, 0);
+  const [products] = await tx<{ cash: number }[]>`
+    select coalesce(sum(total), 0)::int as cash
+    from live_product_sales
+    where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date and payment_method = 'cash'
+  `;
+  const expectedCash =
+    checkouts.filter((row) => row.payment_method === "cash").reduce((sum, row) => sum + row.charged + row.tip, 0) +
+    (products?.cash ?? 0);
   return { expectedCash };
 }
 
@@ -561,6 +749,8 @@ export async function voidCheckout(ctx: ShopContext, checkoutId: string, reason:
         insert into checkout_voids (checkout_id, shop_id, reason, voided_by_member_id)
         values (${checkoutId}::uuid, ${ctx.shopId}::uuid, ${why}, ${ctx.memberId}::uuid)
       `;
+      // Los productos vendidos con ese corte también se anulan y vuelven al inventario.
+      await voidSaleLines(tx, ctx, { checkoutId }, why);
       if (checkout.appointment_id) {
         await tx`
           update appointments set status = 'booked', closed_at = null

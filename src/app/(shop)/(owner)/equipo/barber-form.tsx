@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { addBarberAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 
 export function BarberForm() {
   const [state, action, pending] = useActionState(addBarberAction, null);
@@ -15,9 +16,9 @@ export function BarberForm() {
       <Field label="Correo">
         <input className={inputClass} name="email" type="email" required />
       </Field>
-      <div className="grid grid-cols-[1fr_8rem] gap-3">
+      <div className="grid gap-4 sm:grid-cols-[1fr_8rem] sm:gap-3">
         <Field label="Contraseña inicial" hint="Mínimo 8 caracteres.">
-          <input className={inputClass} name="password" type="password" minLength={8} required />
+          <PasswordInput autoComplete="new-password" name="password" minLength={8} required />
         </Field>
         <Field label="Comisión (%)">
           <input className={`${inputClass} tabular-nums`} name="commissionPercent" inputMode="numeric" placeholder="50" required />

@@ -33,14 +33,32 @@ export async function GET(request: Request) {
     where c.shop_id = ${ctx.shopId}::uuid and c.business_date between ${from}::date and ${to}::date
     order by c.completed_at
   `);
-  const header = ["Fecha", "Hora", "Barbero", "Servicio", "Precio de lista", "Descuento", "Motivo", "Cobrado", "Propina", "Método", "Comisión %", "Comisión", "Para la barbería"];
+  const header = ["Fecha", "Hora", "Barbero", "Servicio", "Precio de lista", "Descuento", "Motivo", "Cobrado", "Propina", "Método", "Comisión %", "Comisión", "Costo del producto", "Para la barbería"];
   const lines = rows.map((r) => {
     const commission = r.role === "owner" ? 0 : r.commission;
     return [r.day, r.time, r.barber, r.service, r.list_price, r.discount, r.reason, r.charged, r.tip, methods[r.method] ?? r.method,
-      r.role === "owner" ? "" : r.pct, commission, r.charged - commission].map(cell).join(";");
+      r.role === "owner" ? "" : r.pct, commission, "", r.charged - commission].map(cell).join(";");
   });
+  const products = await withShop(ctx, (tx) => tx<{
+    day: string; time: string; barber: string; role: string; product: string; qty: number; total: number; cost: number;
+    method: string; pct: number; commission: number;
+  }[]>`
+    select p.business_date::text as day, to_char(p.completed_at at time zone s.timezone, 'HH24:MI') as time,
+           m.display_name as barber, m.role, p.product_name as product, p.qty, p.total,
+           (p.qty * p.unit_cost) as cost, p.payment_method as method,
+           p.commission_percent as pct, p.commission_amount as commission
+    from live_product_sales p
+    join shop_members m on m.id = p.member_id
+    join shops s on s.id = p.shop_id
+    where p.shop_id = ${ctx.shopId}::uuid and p.business_date between ${from}::date and ${to}::date
+    order by p.completed_at
+  `);
+  const productLines = products.map((r) =>
+    [r.day, r.time, r.barber, `Producto: ${r.qty} × ${r.product}`, r.total, 0, "", r.total, 0, methods[r.method] ?? r.method,
+      r.role === "owner" ? "" : r.pct, r.commission, r.cost, r.total - r.cost - r.commission].map(cell).join(";"),
+  );
   // Punto y coma y BOM: así lo abre bien Excel en español.
-  const body = "﻿" + [header.join(";"), ...lines].join("\r\n");
+  const body = "﻿" + [header.join(";"), ...lines, ...productLines].join("\r\n");
   return new Response(body, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

@@ -37,15 +37,21 @@ export default async function PayoutsPage() {
                   <p className="text-2xl font-semibold tabular-nums">{formatCop(total)}</p>
                 </div>
                 <p className="mt-1 text-sm text-[#CBD5E1]">
-                  {row.cuts ? `${row.cuts === 1 ? "1 corte" : `${row.cuts} cortes`} · ${span(row.from, row.to)}` : "Nada pendiente"}
+                  {row.cuts + row.products
+                    ? [
+                        row.cuts ? (row.cuts === 1 ? "1 corte" : `${row.cuts} cortes`) : "",
+                        row.products ? (row.products === 1 ? "1 venta de productos" : `${row.products} ventas de productos`) : "",
+                        span(row.from, row.to),
+                      ].filter(Boolean).join(" · ")
+                    : "Nada pendiente"}
                 </p>
-                {row.cuts ? (
+                {row.cuts + row.products ? (
                   <p className="text-sm text-[#94A3B8]">
                     Comisión {formatCop(row.commission)} + propinas {formatCop(row.tips)}
                   </p>
                 ) : null}
                 <div className="mt-3">
-                  <PayButton disabled={row.cuts === 0} label={formatCop(total)} memberId={row.memberId} />
+                  <PayButton disabled={row.cuts + row.products === 0} label={formatCop(total)} memberId={row.memberId} />
                 </div>
               </li>
             );

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, Banknote, Check, CreditCard } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Banknote, Check, CreditCard, ShoppingBag } from "lucide-react";
 import { chargeAction } from "./actions";
+import { ProductPicker, cartItems, cartTotal, type Cart, type PickableProduct } from "./product-picker";
+import { ProductSale } from "./product-sale";
 import { Notice, buttonClass, cardClass, inputClass, quietButtonClass } from "@/components/ui";
 import { formatCop } from "@/server/money";
 
@@ -18,23 +20,30 @@ const methods = [
 const tipOptions = [0, 2000, 5000, 10000];
 const stepNames = ["Servicio", "Monto", "Pago"];
 
-type FromAppointment = { id: string; clientName: string; memberName: string; time: string };
+type FromAppointment = { id: string; clientName: string; memberName: string; time: string; pickService?: boolean };
 
 export function CheckoutForm({
   services,
   appointment,
   barbers,
   selfId,
+  products = [],
 }: {
   services: Service[];
   appointment?: FromAppointment;
   barbers?: { id: string; name: string }[];
   selfId?: string;
+  products?: PickableProduct[];
 }) {
+  const [productsOnly, setProductsOnly] = useState(false);
+  const [cart, setCart] = useState<Cart>({});
+  const [productsOpen, setProductsOpen] = useState(false);
   const [memberId, setMemberId] = useState(selfId ?? "");
   const router = useRouter();
   const [clientKey, setClientKey] = useState(() => crypto.randomUUID());
-  const [step, setStep] = useState(appointment ? 2 : 1);
+  // Con el servicio ya puesto en la cita, el cobro arranca en el monto.
+  const firstStep = appointment && !appointment.pickService ? 2 : 1;
+  const [step, setStep] = useState(firstStep);
   const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
   const service = services.find((item) => item.id === serviceId) ?? services[0];
   const [amount, setAmount] = useState(String(service?.listPrice ?? ""));
@@ -48,9 +57,14 @@ export function CheckoutForm({
     tip: number;
     commissionAmount: number;
     serviceName: string;
+    products?: { productName: string; qty: number; total: number; commission: number }[];
   } | null>(null);
 
+  if (productsOnly) {
+    return <ProductSale barbers={barbers} onBack={() => setProductsOnly(false)} products={products} selfId={selfId} />;
+  }
   if (!service) return null;
+  const productsTotal = cartTotal(cart, products);
   const parsedAmount = /^\d+$/.test(amount) ? Number(amount) : Number.NaN;
   const amountOk = Number.isInteger(parsedAmount);
   const needsReason = amountOk && parsedAmount < service.listPrice;
@@ -72,6 +86,7 @@ export function CheckoutForm({
     setTip("0");
     setMethod("cash");
     setMemberId(selfId ?? "");
+    setCart({});
     setReason("");
     setMessage("");
   }
@@ -89,6 +104,7 @@ export function CheckoutForm({
         clientKey,
         appointmentId: appointment?.id ?? null,
         memberId: appointment ? null : memberId || null,
+        products: cartItems(cart),
       });
       if (!result.ok) {
         setMessage(result.message);
@@ -114,6 +130,12 @@ export function CheckoutForm({
         </span>
         <p className="mt-4 text-sm text-[#CBD5E1]">{receipt.serviceName}</p>
         <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatCop(receipt.charged)}</p>
+        {receipt.products?.length ? (
+          <p className="mt-2 text-sm text-[#CBD5E1]">
+            + {receipt.products.map((line) => `${line.qty} × ${line.productName}`).join(", ")} ·{" "}
+            {formatCop(receipt.products.reduce((sum, line) => sum + line.total, 0))}
+          </p>
+        ) : null}
         <dl className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-2 text-left">
           <div className="rounded-xl bg-[#0F172A]/60 px-3 py-2">
             <dt className="text-xs text-[#94A3B8]">Propina</dt>
@@ -121,7 +143,9 @@ export function CheckoutForm({
           </div>
           <div className="rounded-xl bg-[#0F172A]/60 px-3 py-2">
             <dt className="text-xs text-[#94A3B8]">Comisión</dt>
-            <dd className="font-semibold tabular-nums">{formatCop(receipt.commissionAmount)}</dd>
+            <dd className="font-semibold tabular-nums">
+              {formatCop(receipt.commissionAmount + (receipt.products ?? []).reduce((sum, line) => sum + line.commission, 0))}
+            </dd>
           </div>
         </dl>
         <div className="mt-6 flex flex-col gap-2">
@@ -145,7 +169,7 @@ export function CheckoutForm({
   return (
     <div>
       <div className="mb-6 flex items-center gap-3">
-        {step > (appointment ? 2 : 1) ? (
+        {step > firstStep ? (
           <button
             aria-label="Volver"
             className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#CBD5E1]"
@@ -169,6 +193,15 @@ export function CheckoutForm({
         </ol>
       </div>
 
+      {step === 1 && products.length > 0 && !appointment ? (
+        <button
+          className={`${quietButtonClass} mb-3 w-full`}
+          onClick={() => setProductsOnly(true)}
+          type="button"
+        >
+          <ShoppingBag aria-hidden="true" size={18} /> Vender solo productos
+        </button>
+      ) : null}
       {step === 1 ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {services.map((item) => (
@@ -256,6 +289,21 @@ export function CheckoutForm({
               </div>
             </div>
           ) : null}
+          {products.length > 0 ? (
+            <details className="group" onToggle={(event) => setProductsOpen(event.currentTarget.open)} open={productsOpen}>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-[#D97706]">
+                <span>
+                  <ShoppingBag aria-hidden="true" className="mr-2 inline" size={16} />
+                  {productsTotal > 0 ? `Productos: ${formatCop(productsTotal)}` : "¿Vendiste algún producto?"}
+                </span>
+                <span className="group-open:hidden">Agregar</span>
+                <span className="hidden group-open:inline">Cerrar</span>
+              </summary>
+              <div className="mt-2">
+                <ProductPicker cart={cart} onChange={setCart} products={products} />
+              </div>
+            </details>
+          ) : null}
           <div>
             <p className="mb-2 text-sm text-[#CBD5E1]">¿Cómo pagó?</p>
             <div className="grid grid-cols-3 gap-2">
@@ -313,7 +361,7 @@ export function CheckoutForm({
           <div className={`${cardClass} flex items-center justify-between p-4`}>
             <span className="text-sm text-[#CBD5E1]">Total que recibes</span>
             <span className="text-xl font-semibold tabular-nums">
-              {formatCop(parsedAmount + (/^\d+$/.test(tip) ? Number(tip) : 0))}
+              {formatCop(parsedAmount + (/^\d+$/.test(tip) ? Number(tip) : 0) + productsTotal)}
             </span>
           </div>
           {message ? <Notice tone="error">{message}</Notice> : null}

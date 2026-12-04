@@ -1,11 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
-import { voidCheckoutAction } from "./actions";
+import { voidCheckoutAction, voidSaleAction } from "./actions";
 import { Notice, inputClass, quietButtonClass } from "@/components/ui";
 
-export function VoidForm({ checkoutId }: { checkoutId: string }) {
-  const [state, action, pending] = useActionState(voidCheckoutAction, null);
+export function VoidForm({ checkoutId, saleKey }: { checkoutId?: string; saleKey?: string }) {
+  const [state, action, pending] = useActionState(saleKey ? voidSaleAction : voidCheckoutAction, null);
   return (
     <details className="group mt-2">
       <summary className="flex min-h-10 cursor-pointer list-none items-center text-xs text-[#94A3B8]">
@@ -13,7 +13,7 @@ export function VoidForm({ checkoutId }: { checkoutId: string }) {
         <span className="hidden group-open:inline">Cerrar</span>
       </summary>
       <form action={action} className="mt-1 flex flex-col gap-2">
-        <input name="checkoutId" type="hidden" value={checkoutId} />
+        {saleKey ? <input name="saleKey" type="hidden" value={saleKey} /> : <input name="checkoutId" type="hidden" value={checkoutId} />}
         <input
           aria-label="Motivo de la anulación"
           className={`${inputClass} h-11 text-sm`}

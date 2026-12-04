@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { resetPasswordAction, updateCommissionAction } from "./actions";
 import { Field, Notice, inputClass, quietButtonClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 
 export function MemberTools({ memberId, commissionPercent }: { memberId: string; commissionPercent: number }) {
   const [commission, commissionAction, savingCommission] = useActionState(updateCommissionAction, null);
@@ -28,7 +29,7 @@ export function MemberTools({ memberId, commissionPercent }: { memberId: string;
       <form action={passwordAction} className="flex flex-col gap-2">
         <input name="memberId" type="hidden" value={memberId} />
         <Field label="Contraseña nueva" hint="Si la olvidó. Mínimo 8 caracteres.">
-          <input autoComplete="new-password" className={inputClass} minLength={8} name="password" required type="password" />
+          <PasswordInput autoComplete="new-password" minLength={8} name="password" required />
         </Field>
         {password?.message ? <Notice tone={password.ok ? "ok" : "error"}>{password.message}</Notice> : null}
         <button className={quietButtonClass} disabled={savingPassword} type="submit">

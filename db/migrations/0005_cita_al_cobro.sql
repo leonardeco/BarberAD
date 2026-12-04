@@ -1,4 +1,4 @@
--- Pasos de una cita: reservada → confirmada → en silla → atendida (cobrada). O "no vino", o cancelada.
+-- Pasos de una cita: reservada -> confirmada -> en silla -> atendida (cobrada). O "no vino", o cancelada.
 ALTER TABLE appointments ADD COLUMN confirmed_at timestamptz;
 ALTER TABLE appointments ADD COLUMN started_at timestamptz;
 ALTER TABLE appointments ADD COLUMN closed_at timestamptz;
