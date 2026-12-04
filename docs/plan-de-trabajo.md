@@ -8,6 +8,8 @@ BarberAD ya cubre bien el día de una barbería (agenda, reservas en línea, cob
 
 ## 2. Lo que ya tiene BarberAD
 
+Esta es la foto del 3 de diciembre, antes de las fases 1 a 3. El estado actual está en la sección 5.
+
 | Módulo | Dueño | Barbero |
 | --- | --- | --- |
 | Registro, Google, plan Gratis/Pro con Wompi | Sí | No aplica |
@@ -83,14 +85,14 @@ Contexto que importa para Colombia:
 
 Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 
-### Fase 0. Dejar la base lista (S) · hecha en local, falta el commit
+### Fase 0. Dejar la base lista (S) · publicada
 
 - Decidir si se crea `docs/constitution.md` con las reglas que ya sigue el repo: pesos enteros, cobros inmutables, seguridad por filas en Postgres, textos en español, pruebas de integración contra Postgres y móvil primero.
 - Arreglar la prueba que depende de la hora.
 - Guardar en un commit lo que ya está hecho en local (editar y eliminar servicios, el botón Atrás, el ojito de la contraseña y los datos opcionales de la cita), cuando el dueño del repositorio lo pida.
 - Actualizar el README y agregar `.codegraph/` al `.gitignore`.
 
-### Fase 1. Panel del barbero (M) · hecha en local
+### Fase 1. Panel del barbero (M) · publicada
 
 **Qué se construye**
 
@@ -115,7 +117,7 @@ Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 
 **Pruebas**: integración con dos barberos y un dueño: totales por período, aislamiento entre barberos, anulados y pagos.
 
-### Fase 2. Inventario y venta de productos (L) · hecha en local
+### Fase 2. Inventario y venta de productos (L) · publicada
 
 **Qué se construye**
 
@@ -146,13 +148,38 @@ Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 
 **Pruebas**: venta con y sin corte, venta mayor al stock, dos ventas al mismo tiempo del último producto, anulación, caja con productos, liquidación y aislamiento entre barberías.
 
-### Fase 3. Operación diaria (M)
+### Fase 3. Operación diaria (M) · hecha en local, falta publicar
 
-- **Varios servicios en un cobro** (corte + cejas). Hoy `checkouts` guarda un solo servicio: hay que pasar a líneas sin romper los cobros viejos.
-- **Turnos sin cita**: el que llega se anota en la fila, se le asigna barbero y pasa a cobro.
+**Qué se construye**
+
+- **Varios servicios en un cobro** (corte + cejas): sigue siendo un solo cobro, con una línea por servicio. Los cobros viejos no cambian.
+- **Turnos sin cita**: quien llega se anota en la fila del día (en Agenda), un barbero lo toma y pasa a cobro.
 - **Reprogramar cita** sin cancelarla, y **bloquear horas o días** por barbero.
-- **Gastos del local** (arriendo, servicios, insumos) para ver la utilidad neta en Reportes.
-- **Vales al barbero**: dinero que se le adelanta y se descuenta en la próxima liquidación.
+- **Gastos del local** (arriendo, servicios públicos, insumos, otro), para ver la ganancia real en Reportes.
+- **Vales al barbero**: dinero que se le adelanta y se descuenta al liquidar.
+
+**Decisiones (4 de diciembre de 2026)**
+
+1. Un gasto o vale que sale de la gaveta **resta del efectivo esperado** de la caja.
+2. Si el vale es mayor que lo que se le debe al barbero, **lo que falta queda pendiente** para la siguiente liquidación.
+3. Reprogramar y bloquear: **el dueño lo de todos y cada barbero lo suyo**.
+4. **Gastos y vales son solo Pro**; lo demás de la fase es para todos.
+
+**Criterios de aceptación**
+
+- CUANDO se confirma un cobro con varios servicios, EL SISTEMA reparte lo cobrado según el precio de lista de cada uno y calcula la comisión de cada línea con su porcentaje.
+- CUANDO se cobra un turno, EL SISTEMA lo marca como atendido y no deja cobrarlo dos veces; SI ese cobro se anula, ENTONCES el turno vuelve a "en silla".
+- EL SISTEMA no deja a un barbero atender, cobrar, reprogramar ni bloquear lo de otro barbero.
+- SI hay citas en el horario que se quiere bloquear, ENTONCES EL SISTEMA no lo bloquea y lo dice.
+- MIENTRAS una hora esté bloqueada, EL SISTEMA no la ofrece en las reservas en línea ni deja agendar en ella.
+- CUANDO se reprograma una cita, EL SISTEMA quita la confirmación y los avisos ya marcados, para que se avise la hora nueva.
+- CUANDO un gasto o un vale sale de la gaveta, EL SISTEMA lo resta del efectivo esperado de ese día; SI la caja está cerrada, ENTONCES no lo registra.
+- CUANDO el dueño liquida a un barbero con vales, EL SISTEMA descuenta primero los más antiguos, sin pasar de su comisión más propinas, y deja el resto pendiente.
+- EL SISTEMA no edita ni borra gastos ni vales: se anulan con motivo. Un vale que ya se descontó no se anula.
+- EL SISTEMA muestra al barbero solo sus vales y ningún gasto del local.
+- MIENTRAS la barbería esté en el plan Gratis, EL SISTEMA no deja registrar gastos ni vales.
+
+**Pruebas**: integración en `src/server/operacion.integration.test.ts` y revisión en pantalla de celular (375 px) como dueño y como barbero.
 
 ### Fase 4. Cobro y fidelización (S/M)
 

@@ -28,8 +28,14 @@ export function CheckoutForm({
   barbers,
   selfId,
   products = [],
+  catalog,
+  walkIn,
 }: {
   services: Service[];
+  // Toda la carta, para sumar servicios cuando el principal viene fijo (una cita).
+  catalog?: Service[];
+  // Turno sin cita que se está cobrando: trae el barbero y, si lo dijo, el servicio.
+  walkIn?: { id: string; clientName: string; memberId: string | null; serviceId: string | null };
   appointment?: FromAppointment;
   barbers?: { id: string; name: string }[];
   selfId?: string;
@@ -38,15 +44,18 @@ export function CheckoutForm({
   const [productsOnly, setProductsOnly] = useState(false);
   const [cart, setCart] = useState<Cart>({});
   const [productsOpen, setProductsOpen] = useState(false);
-  const [memberId, setMemberId] = useState(selfId ?? "");
+  const [memberId, setMemberId] = useState(walkIn?.memberId ?? selfId ?? "");
   const router = useRouter();
   const [clientKey, setClientKey] = useState(() => crypto.randomUUID());
   // Con el servicio ya puesto en la cita, el cobro arranca en el monto.
   const firstStep = appointment && !appointment.pickService ? 2 : 1;
-  const [step, setStep] = useState(firstStep);
-  const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
+  const asked = services.find((item) => item.id === walkIn?.serviceId);
+  const [step, setStep] = useState(asked ? 2 : firstStep);
+  const [serviceId, setServiceId] = useState(asked?.id ?? services[0]?.id ?? "");
   const service = services.find((item) => item.id === serviceId) ?? services[0];
   const [amount, setAmount] = useState(String(service?.listPrice ?? ""));
+  const [extraIds, setExtraIds] = useState<string[]>([]);
+  const [extrasOpen, setExtrasOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [method, setMethod] = useState<(typeof methods)[number]["id"]>("cash");
   const [tip, setTip] = useState("0");
@@ -67,12 +76,25 @@ export function CheckoutForm({
   const productsTotal = cartTotal(cart, products);
   const parsedAmount = /^\d+$/.test(amount) ? Number(amount) : Number.NaN;
   const amountOk = Number.isInteger(parsedAmount);
-  const needsReason = amountOk && parsedAmount < service.listPrice;
-  const extra = amountOk && parsedAmount > service.listPrice ? parsedAmount - service.listPrice : 0;
+  const addable = (catalog ?? services).filter((item) => item.id !== service.id);
+  const extras = addable.filter((item) => extraIds.includes(item.id));
+  const listTotal = service.listPrice + extras.reduce((sum, item) => sum + item.listPrice, 0);
+  const needsReason = amountOk && parsedAmount < listTotal;
+  const extra = amountOk && parsedAmount > listTotal ? parsedAmount - listTotal : 0;
   const canContinue = amountOk && (!needsReason || reason.trim().length > 0);
+
+  function toggleExtra(next: Service) {
+    const ids = extraIds.includes(next.id) ? extraIds.filter((id) => id !== next.id) : [...extraIds, next.id].slice(0, 5);
+    setExtraIds(ids);
+    // El monto vuelve a la suma de la lista cada vez que cambian los servicios.
+    setAmount(String(service.listPrice + addable.filter((item) => ids.includes(item.id)).reduce((sum, item) => sum + item.listPrice, 0)));
+    setReason("");
+  }
 
   function chooseService(next: Service) {
     setServiceId(next.id);
+    setExtraIds([]);
+    setExtrasOpen(false);
     setAmount(String(next.listPrice));
     setReason("");
     setMessage("");
@@ -87,6 +109,8 @@ export function CheckoutForm({
     setMethod("cash");
     setMemberId(selfId ?? "");
     setCart({});
+    setExtraIds([]);
+    setExtrasOpen(false);
     setReason("");
     setMessage("");
   }
@@ -104,7 +128,9 @@ export function CheckoutForm({
         clientKey,
         appointmentId: appointment?.id ?? null,
         memberId: appointment ? null : memberId || null,
+        walkInId: walkIn?.id ?? null,
         products: cartItems(cart),
+        extraServiceIds: extras.map((item) => item.id),
       });
       if (!result.ok) {
         setMessage(result.message);
@@ -112,7 +138,7 @@ export function CheckoutForm({
       }
       setReceipt(result.receipt);
       // Recargar esta página con una cita ya cobrada la mandaría a la agenda y se perdería el recibo.
-      if (!appointment) router.refresh();
+      if (!appointment && !walkIn) router.refresh();
     } catch {
       // Sin señal el celular no llega al servidor. La misma clave de cobro se reenvía al
       // reintentar, así que si el primer intento sí llegó no se cobra dos veces.
@@ -149,7 +175,7 @@ export function CheckoutForm({
           </div>
         </dl>
         <div className="mt-6 flex flex-col gap-2">
-          {appointment ? (
+          {appointment || walkIn ? (
             <button className={buttonClass} onClick={() => router.push("/agenda")} type="button">
               Volver a la agenda
             </button>
@@ -193,7 +219,10 @@ export function CheckoutForm({
         </ol>
       </div>
 
-      {step === 1 && products.length > 0 && !appointment ? (
+      {walkIn ? (
+        <p className="mb-3 text-sm text-[#BFDBFE]">Turno sin cita{walkIn.clientName ? ` · ${walkIn.clientName}` : ""}</p>
+      ) : null}
+      {step === 1 && products.length > 0 && !appointment && !walkIn ? (
         <button
           className={`${quietButtonClass} mb-3 w-full`}
           onClick={() => setProductsOnly(true)}
@@ -229,9 +258,37 @@ export function CheckoutForm({
                 Cita de las {appointment.time} · {appointment.clientName} con {appointment.memberName}
               </p>
             ) : null}
-            <p className="font-medium">{service.name}</p>
-            <p className="text-sm text-[#94A3B8]">Precio de lista {formatCop(service.listPrice)}</p>
+            <p className="font-medium">{[service, ...extras].map((item) => item.name).join(" + ")}</p>
+            <p className="text-sm text-[#94A3B8]">Precio de lista {formatCop(listTotal)}</p>
           </div>
+          {addable.length > 0 ? (
+            <details className="group" onToggle={(event) => setExtrasOpen(event.currentTarget.open)} open={extrasOpen}>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-[#D97706]">
+                <span>{extras.length ? `Servicios sumados: ${extras.length}` : "¿Se hizo algo más?"}</span>
+                <span className="group-open:hidden">Agregar servicio</span>
+                <span className="hidden group-open:inline">Listo</span>
+              </summary>
+              <div className="mt-2 flex flex-col gap-2">
+                {addable.map((item) => {
+                  const picked = extraIds.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      aria-pressed={picked}
+                      className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 text-left text-sm ${
+                        picked ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
+                      }`}
+                      onClick={() => toggleExtra(item)}
+                      type="button"
+                    >
+                      <span className="min-w-0 break-words">{item.name}</span>
+                      <span className="shrink-0 tabular-nums">{formatCop(item.listPrice)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
+          ) : null}
           <label className="block">
             <span className="mb-2 block text-sm text-[#CBD5E1]">Monto cobrado</span>
             <input
@@ -250,7 +307,7 @@ export function CheckoutForm({
           {needsReason ? (
             <label className="block">
               <span className="mb-2 block text-sm text-[#FBBF24]">
-                Descuento de {formatCop(service.listPrice - parsedAmount)}. ¿Por qué?
+                Descuento de {formatCop(listTotal - parsedAmount)}. ¿Por qué?
               </span>
               <input
                 className={inputClass}
@@ -269,7 +326,7 @@ export function CheckoutForm({
 
       {step === 3 ? (
         <div className="flex flex-col gap-5">
-          {!appointment && barbers && barbers.length > 1 ? (
+          {!appointment && !walkIn?.memberId && barbers && barbers.length > 1 ? (
             <div>
               <p className="mb-2 text-sm text-[#CBD5E1]">¿Quién lo atendió?</p>
               <div className="flex flex-wrap gap-2">

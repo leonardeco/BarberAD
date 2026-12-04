@@ -51,6 +51,8 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 - **Inventario (plan Pro).** Productos con precio de venta, costo, unidades, mínimo y comisión opcional para el barbero. Se agregan, editan y eliminan; las entradas de mercancía suman, y el uso en la silla o una corrección de conteo restan con motivo. Las existencias nunca se escriben a mano: salen de esos movimientos, que no se borran. Avisa en Hoy cuando algo llega a su mínimo. En Gratis la pantalla se ve bloqueada; si el Pro vence, los productos se guardan pero no se venden hasta renovar.
 - **Venta de productos.** En Cobrar, el dueño o el barbero agrega productos al cobro del corte o vende solo productos. No deja vender más de lo que hay, ni aunque dos vendan el último al tiempo. Lo vendido entra en la caja, en Reportes (con la ganancia de cada producto: venta menos costo y comisión) y en la liquidación del barbero. Anular el corte anula sus productos y devuelve las unidades; una venta suelta se anula desde Hoy.
 - **Comisión por servicio.** Opcional: por ejemplo 50% en cortes y 30% en barba. Si el servicio no la tiene, se usa la del barbero.
+- **Varios servicios en un cobro.** Corte más cejas, por ejemplo: un solo cobro, con la comisión de cada servicio según su porcentaje.
+- **Gastos y vales (plan Pro).** El dueño anota los gastos del local y los adelantos a los barberos. Lo que sale de la gaveta resta del efectivo esperado, Reportes muestra la ganancia real y los vales se descuentan al liquidar; si no alcanza, el resto queda para el siguiente pago. No se borran: se anulan con motivo.
 - **Cobrar a nombre de un barbero.** El dueño elige quién atendió; el cobro y la comisión quedan a nombre de ese barbero.
 - **Anular un cobro.** Si se cobró mal, el dueño lo anula desde Hoy con un motivo. El cobro no se borra: queda tachado en "Anulados hoy" y deja de contar en la caja, los reportes y la liquidación. Si venía de una cita, la cita vuelve a quedar por cobrar. No se puede anular con la caja de ese día cerrada ni si la comisión ya se le pagó al barbero.
 - **Caja.** El efectivo esperado contra el contado, con lo que sobra o falta, y los últimos siete cierres. Cerrada, ese día no recibe otro cobro.
@@ -58,6 +60,8 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 
 - **Agenda.** El día de cada barbero con sus citas, quién reservó en línea, botón de WhatsApp y cancelar. Desde ahí también se agenda a mano: solo el día, la hora y el barbero son obligatorios. Sin servicio la cita ocupa 30 minutos y el servicio se elige al cobrar; sin WhatsApp no se crea ficha de cliente ni hay avisos.
 - **Enlace de reservas.** Cada barbería tiene su página pública (`/r/nombre-de-la-barberia`), con su descripción, dirección y botón de mapa, horario, WhatsApp e Instagram, y una vista previa con imagen al compartirla por WhatsApp. En ella el cliente elige servicio, barbero o "con quien esté libre", día y hora, y deja su nombre y WhatsApp. Solo ve horas libres dentro del horario, y la base de datos impide que dos citas del mismo barbero se crucen. Un mismo número puede tener máximo 3 citas pendientes.
+- **Turnos sin cita.** Quien llega se anota en la fila de hoy, en Agenda; un barbero lo toma y de ahí pasa a cobro.
+- **Reprogramar y bloquear.** Una cita se mueve de hora o de día sin cancelarla, y se bloquean horas o días (almuerzo, permiso, vacaciones). El dueño lo hace con todos y cada barbero con lo suyo.
 - **Horarios.** Quién recibe citas y de qué hora a qué hora trabaja cada día. Los barberos nuevos arrancan de lunes a sábado, de 9:00 a 19:00; el dueño también, si al registrarse marca que atiende.
 - **De la cita al cobro.** Cada cita pasa de reservada a confirmada, en silla y atendida. "Terminar y cobrar" abre el cobro con el servicio, el barbero y el precio de la cita; al confirmar, la cita queda atendida y no se puede cobrar dos veces. Si el dueño cobra la cita de un barbero, el cobro y la comisión quedan a nombre del barbero. "No vino" se marca cuando ya pasó la hora. El botón de WhatsApp abre un mensaje listo para confirmar la cita.
 - **Avisos por WhatsApp (sin costo).** Una lista de mensajes por enviar: el recordatorio para las citas de mañana, el de las citas de las próximas 3 horas, el "gracias por venir" con el enlace para volver a reservar, y el "hace rato no vienes" para clientes que no vuelven hace más de 3 semanas. Cada botón abre WhatsApp con el mensaje escrito y queda anotado como enviado. El dueño puede cambiar los textos. Hoy avisa cuántos hay pendientes.
@@ -68,7 +72,7 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 
 - **Cobrar.** Servicio, valor y método: efectivo, transferencia o tarjeta. Si el valor baja del precio, pide el motivo del descuento. La propina va aparte y no entra en la comisión.
 - **Mi panel.** Su comisión, cortes, lo cobrado, propinas y descuentos por día, semana, mes, mes pasado o un rango de fechas, comparado con el período anterior. Muestra el día a día, lo que hizo por servicio, sus citas, sus cobros (los anulados salen tachados y no cuentan), **lo que le deben** desde su último pago y los pagos que ha recibido. No ve lo de los demás. El dueño ve el mismo panel de cada barbero desde Reportes → "Ver su panel".
-- **Agenda.** Solo la suya. Puede agendar y cancelar sus propias citas.
+- **Agenda.** Solo la suya. Puede agendar, reprogramar y cancelar sus propias citas, bloquear sus horas y atender la fila de turnos sin cita.
 - **Avisos.** Los recordatorios y agradecimientos de sus propias citas.
 
 **Cualquiera**
@@ -169,7 +173,7 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
 
 **Lo que falta**
 
-- **Neon: pendiente.** Todavía no hay base de datos creada ni migrada en la nube; la app está lista para conectarse cuando se haga (pasos 1 y 2).
+- **Correo y pagos.** Faltan las variables de Gmail (`SMTP_USER`, `SMTP_PASSWORD`) y las llaves de Wompi en Vercel.
 - **Revisar los textos legales con un abogado** antes de publicar, y llenar las variables `LEGAL_*`.
 
 - Copias de seguridad: Neon guarda historial para restaurar; revisa cuántos días incluye tu plan.
@@ -180,7 +184,6 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
 - **Reabrir o cobrar tarde.** Cerrada la caja, ese día no admite más cobros hasta la medianoche. Un cliente que llega después del cierre no se puede cobrar.
 - **Reactivar a un barbero** desactivado. Su correo queda ocupado y no se puede volver a registrar.
 - **Cobrar sin señal.** Si se va la señal, el cobro no se guarda. La clave del cobro ya permite reintentar sin duplicar; falta guardarlo en el celular y enviarlo al volver.
-- **Gastos** (arriendo, productos) para ver la utilidad neta del mes.
 - **Fotos** de la barbería y de los cortes en la página pública (necesita un servicio de almacenamiento de archivos).
 - **Renovación automática** del plan Pro (cobro recurrente con tarjeta guardada en Wompi).
 - Envío automático de los recordatorios con la API de WhatsApp Business (hoy los envía el barbero con un toque).

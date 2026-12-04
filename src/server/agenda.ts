@@ -156,6 +156,8 @@ export type AgendaAppointment = {
 
 export type AgendaMember = { id: string; name: string; hours: { start: number; end: number }[] };
 
+export type AgendaBlock = { id: string; memberId: string; startsAt: string; endsAt: string; reason: string; allDay: boolean };
+
 export async function dayAgenda(ctx: ShopContext, day: string) {
   if (!isDay(day)) throw new ShopError("Fecha no válida.");
   return withShop(ctx, async (tx) => {
@@ -194,6 +196,18 @@ export async function dayAgenda(ctx: ShopContext, day: string) {
     const today = await tx<{ day: string }[]>`
       select (now() at time zone timezone)::date::text as day from shops where id = ${ctx.shopId}::uuid
     `;
+    // Los bloqueos que tocan este día, aunque empiecen antes o terminen después.
+    const blocks = await tx<(Omit<AgendaBlock, "startsAt" | "endsAt"> & { startsAt: Date; endsAt: Date })[]>`
+      select b.id, b.member_id as "memberId", b.starts_at as "startsAt", b.ends_at as "endsAt", b.reason,
+             (b.starts_at <= (${day}::date::timestamp at time zone s.timezone)
+               and b.ends_at >= ((${day}::date + 1)::timestamp at time zone s.timezone)) as "allDay"
+      from time_blocks b
+      join shops s on s.id = b.shop_id
+      where b.shop_id = ${ctx.shopId}::uuid
+        and b.starts_at < ((${day}::date + 1)::timestamp at time zone s.timezone)
+        and b.ends_at > (${day}::date::timestamp at time zone s.timezone)
+      order by b.starts_at
+    `;
     return {
       day,
       today: today[0]?.day ?? day,
@@ -203,6 +217,7 @@ export async function dayAgenda(ctx: ShopContext, day: string) {
         startsAt: row.startsAt.toISOString(),
         endsAt: row.endsAt.toISOString(),
       })),
+      blocks: blocks.map((row) => ({ ...row, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() })),
     };
   });
 }
@@ -276,6 +291,102 @@ export async function cancelAppointment(ctx: ShopContext, appointmentId: string)
     returning id
   `);
   if (!rows[0]) throw new ShopError("Esa cita ya no se puede cancelar.");
+}
+
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Mueve una cita pendiente a otro día u hora (el dueño también puede cambiar el barbero). Conserva su duración.
+// Queda sin confirmar y se puede volver a avisar al cliente.
+export async function rescheduleAppointment(
+  ctx: ShopContext,
+  input: { appointmentId: string; day: string; time: string; memberId?: string | null },
+) {
+  if (!isUuid(input.appointmentId)) throw new ShopError("Esa cita no existe.");
+  if (!isDay(input.day) || !timePattern.test(input.time)) throw new ShopError("Elige el día y la hora.");
+  const memberId = input.memberId || null;
+  if (memberId && !isUuid(memberId)) throw new ShopError("Ese barbero no existe.");
+  if (memberId && ctx.role !== "owner" && memberId !== ctx.memberId) {
+    throw new ShopError("Solo el dueño puede pasar la cita a otro barbero.");
+  }
+  try {
+    await withShop(ctx, async (tx) => {
+      const [current] = await tx<{ member_id: string }[]>`
+        select member_id from appointments
+        where id = ${input.appointmentId}::uuid and shop_id = ${ctx.shopId}::uuid and status = 'booked' and started_at is null
+      `;
+      if (!current) throw new ShopError("Esa cita ya no se puede reprogramar.");
+      const target = memberId ?? current.member_id;
+      if (target !== current.member_id) {
+        const members = await tx`
+          select 1 from shop_members
+          where id = ${target}::uuid and shop_id = ${ctx.shopId}::uuid and active and takes_appointments
+        `;
+        if (!members.length) throw new ShopError("Ese barbero no recibe citas.");
+      }
+      await tx`
+        update appointments a
+        set member_id = ${target}::uuid,
+            starts_at = t.start_at,
+            ends_at = t.start_at + (a.ends_at - a.starts_at),
+            confirmed_at = null, reminded_24_at = null, reminded_2h_at = null
+        from (
+          select ((${input.day}::date + ${input.time}::time) at time zone s.timezone) as start_at
+          from shops s where s.id = ${ctx.shopId}::uuid
+        ) t
+        where a.id = ${input.appointmentId}::uuid and a.shop_id = ${ctx.shopId}::uuid and a.status = 'booked'
+      `;
+    });
+  } catch (error) {
+    guard(error);
+  }
+}
+
+// Bloquea unas horas de un día, o días completos (vacaciones, permiso). No deja citas nuevas encima.
+export async function blockTime(
+  ctx: ShopContext,
+  input: { memberId: string; day: string; untilDay?: string; allDay: boolean; from?: string; to?: string; reason: string },
+) {
+  if (!isUuid(input.memberId)) throw new ShopError("Elige el barbero.");
+  if (ctx.role !== "owner" && input.memberId !== ctx.memberId) throw new ShopError("Solo puedes bloquear tu propia agenda.");
+  if (!isDay(input.day)) throw new ShopError("Elige el día.");
+  const reason = input.reason.trim();
+  if (reason.length > 120) throw new ShopError("El motivo es demasiado largo (máximo 120 caracteres).");
+  let untilDay = input.day;
+  let from = "00:00";
+  let to = "00:00";
+  if (input.allDay) {
+    untilDay = input.untilDay || input.day;
+    if (!isDay(untilDay) || untilDay < input.day) throw new ShopError("El último día no puede ser antes del primero.");
+    if (untilDay > addDays(input.day, 61)) throw new ShopError("Un bloqueo puede durar máximo 62 días.");
+  } else {
+    from = input.from ?? "";
+    to = input.to ?? "";
+    if (!timePattern.test(from) || !timePattern.test(to) || to <= from) {
+      throw new ShopError("La hora final debe ser después de la inicial.");
+    }
+  }
+  // Un día completo termina a las 00:00 del día siguiente.
+  const endDay = input.allDay ? addDays(untilDay, 1) : input.day;
+  try {
+    await withShop(ctx, (tx) => tx`
+      insert into time_blocks (shop_id, member_id, starts_at, ends_at, reason, created_by_member_id)
+      select ${ctx.shopId}::uuid, ${input.memberId}::uuid,
+             ((${input.day}::date + ${from}::time) at time zone s.timezone),
+             ((${endDay}::date + ${to}::time) at time zone s.timezone),
+             ${reason}, ${ctx.memberId}::uuid
+      from shops s where s.id = ${ctx.shopId}::uuid
+    `);
+  } catch (error) {
+    guard(error);
+  }
+}
+
+export async function removeBlock(ctx: ShopContext, blockId: string) {
+  if (!isUuid(blockId)) throw new ShopError("Ese bloqueo no existe.");
+  const rows = await withShop(ctx, (tx) => tx`
+    delete from time_blocks where id = ${blockId}::uuid and shop_id = ${ctx.shopId}::uuid returning id
+  `);
+  if (!rows[0]) throw new ShopError("Ese bloqueo no existe.");
 }
 
 export type AppointmentStep = "confirm" | "start" | "no_show";

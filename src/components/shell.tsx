@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Package, Crown, ShieldCheck, BarChart3, BellRing, CalendarClock, HandCoins, CalendarDays, Clock, Contact, LogOut, Menu, Plus, Scissors, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Package, Crown, ShieldCheck, BarChart3, BellRing, CalendarClock, HandCoins, CalendarDays, Clock, Contact, LogOut, Menu, Plus, Receipt, Scissors, Users, Wallet } from "lucide-react";
 import { endSessionAction } from "@/app/session-action";
 import { Logo, LogoMark } from "./logo";
 
@@ -17,6 +17,7 @@ const links: NavLink[] = [
   { href: "/caja", label: "Caja", icon: Wallet, ownerOnly: true, mobile: "owner" },
   { href: "/reportes", label: "Reportes", icon: BarChart3, ownerOnly: true, mobile: "none" },
   { href: "/liquidar", label: "Liquidar", icon: HandCoins, ownerOnly: true, mobile: "none" },
+  { href: "/gastos", label: "Gastos y vales", icon: Receipt, ownerOnly: true, mobile: "none" },
   { href: "/servicios", label: "Servicios", icon: Scissors, ownerOnly: true, mobile: "none" },
   { href: "/inventario", label: "Inventario", icon: Package, ownerOnly: true, mobile: "none" },
   { href: "/equipo", label: "Equipo", icon: Users, ownerOnly: true, mobile: "none" },

@@ -17,12 +17,16 @@ export async function chargeAction(input: {
   appointmentId?: string | null;
   memberId?: string | null;
   products?: SaleItem[];
+  extraServiceIds?: string[];
+  walkInId?: string | null;
 }): Promise<{ ok: true; receipt: CheckoutReceipt } | { ok: false; message: string }> {
   const ctx = await getShopContext();
   if (!ctx) return { ok: false, message: "Tu sesión venció. Entra de nuevo." };
   try {
     const receipt = await completeCheckout(ctx, input);
-    if (input.products?.length) revalidatePath("/inventario");
+    // Revalidar vuelve a pintar esta misma página: con una cita o un turno ya cobrados saltaría a la
+    // agenda y se perdería el recibo. Las demás pantallas son dinámicas y al abrirlas leen lo nuevo.
+    if (input.products?.length && !input.appointmentId && !input.walkInId) revalidatePath("/inventario");
     return { ok: true, receipt };
   } catch (error) {
     if (error instanceof ShopError) return { ok: false, message: error.message };

@@ -1,6 +1,6 @@
 import { withShop, type ShopTx } from "./db";
 import { ShopError, messageFromDatabase } from "./errors";
-import { MAX_DRAWER_PESOS, commissionAmount, deriveMoney, wholePesos } from "./money";
+import { MAX_DRAWER_PESOS, commissionAmount, deriveMoney, splitByPrice, wholePesos } from "./money";
 import type { CheckoutReceipt, PaymentMethod, ShopContext } from "./types";
 import { checkCommission, checkDuration, cleanName } from "./validation";
 import { cleanItems, insertSaleLines, voidSaleLines, type SaleItem, type SoldLine } from "./inventory";
@@ -228,6 +228,20 @@ export async function guideStatus(ctx: ShopContext) {
 
 const methods = new Set<PaymentMethod>(["cash", "transfer", "card"]);
 
+// Servicios que se suman al principal en un mismo cobro (corte + cejas).
+const MAX_EXTRA_SERVICES = 5;
+
+function cleanExtras(ids: string[] | undefined) {
+  const list = ids ?? [];
+  if (!Array.isArray(list) || list.length > MAX_EXTRA_SERVICES) {
+    throw new ShopError(`Puedes sumar hasta ${MAX_EXTRA_SERVICES} servicios más en un cobro.`);
+  }
+  if (new Set(list).size !== list.length || !list.every((id) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id))) {
+    throw new ShopError("Ese servicio no está disponible.");
+  }
+  return list;
+}
+
 async function businessDate(tx: ShopTx, ctx: ShopContext) {
   const rows = await tx<{ day: string }[]>`
     select (now() at time zone timezone)::date::text as day
@@ -251,9 +265,12 @@ export async function completeCheckout(
     appointmentId?: string | null;
     memberId?: string | null;
     products?: SaleItem[];
+    extraServiceIds?: string[];
+    walkInId?: string | null;
   },
 ): Promise<CheckoutReceipt> {
   const items = cleanItems(input.products);
+  const extraIds = cleanExtras(input.extraServiceIds);
   if (!methods.has(input.paymentMethod as PaymentMethod)) {
     throw new ShopError("Elige efectivo, transferencia o tarjeta.");
   }
@@ -281,6 +298,8 @@ export async function completeCheckout(
       let serviceId = input.serviceId;
       let service: { name: string; list_price: number } | undefined;
       const appointmentId = input.appointmentId || null;
+      const walkInId = appointmentId ? null : input.walkInId || null;
+      if (walkInId && !/^[0-9a-f-]{36}$/i.test(walkInId)) throw new ShopError("Ese turno no existe.");
       if (appointmentId) {
         if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) throw new ShopError("Esa cita no existe.");
         const rows = await tx<{
@@ -330,11 +349,24 @@ export async function completeCheckout(
           }
         }
       } else {
+        // Un turno sin cita se cobra a nombre de quien lo atendió.
+        let requested = input.memberId;
+        if (walkInId) {
+          const [turn] = await tx<{ member_id: string | null; status: string }[]>`
+            select member_id, status from walk_ins
+            where id = ${walkInId}::uuid and shop_id = ${ctx.shopId}::uuid
+            for update
+          `;
+          if (!turn) throw new ShopError("Ese turno no existe o es de otro barbero.");
+          if (turn.status === "done") throw new ShopError("Ese turno ya se cobró.");
+          if (turn.status === "left") throw new ShopError("Ese turno se marcó como que se fue.");
+          if (turn.member_id) requested = turn.member_id;
+        }
         // El dueño puede registrar el cobro a nombre de un barbero.
-        if (input.memberId && input.memberId !== ctx.memberId) {
+        if (requested && requested !== ctx.memberId) {
           if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede cobrar a nombre de otro.");
-          if (!/^[0-9a-f-]{36}$/i.test(input.memberId)) throw new ShopError("Ese barbero no existe.");
-          memberId = input.memberId;
+          if (!/^[0-9a-f-]{36}$/i.test(requested)) throw new ShopError("Ese barbero no existe.");
+          memberId = requested;
         }
         const services = await tx<{ name: string; list_price: number; commission_percent: number }[]>`
           select v.name, v.list_price,
@@ -347,8 +379,26 @@ export async function completeCheckout(
         if (service) commissionPercent = services[0].commission_percent;
       }
       if (!service) throw new ShopError("Ese servicio no está disponible.");
-      const money = deriveMoney(service.list_price, input.amount, input.reason);
-      const commission = commissionAmount(money.charged, commissionPercent);
+      const lines = [{ serviceId, name: service.name, listPrice: service.list_price, percent: commissionPercent }];
+      for (const extraId of extraIds) {
+        if (extraId === serviceId) throw new ShopError("Ese servicio ya está en el cobro.");
+        const [extra] = await tx<{ name: string; list_price: number; commission_percent: number }[]>`
+          select v.name, v.list_price,
+                 case when m.role = 'owner' then 100 else coalesce(v.commission_percent, m.commission_percent) end as commission_percent
+          from services v
+          join shop_members m on m.id = ${memberId}::uuid and m.shop_id = v.shop_id
+          where v.id = ${extraId}::uuid and v.shop_id = ${ctx.shopId}::uuid and v.active
+        `;
+        if (!extra) throw new ShopError("Ese servicio no está disponible.");
+        lines.push({ serviceId: extraId, name: extra.name, listPrice: extra.list_price, percent: extra.commission_percent });
+      }
+      const money = deriveMoney(lines.reduce((sum, line) => sum + line.listPrice, 0), input.amount, input.reason);
+      // Cada servicio lleva su parte de lo cobrado y su propio porcentaje de comisión.
+      const parts = splitByPrice(money.charged, lines.map((line) => line.listPrice));
+      const detail = lines.map((line, index) => ({ ...line, charged: parts[index], commission: commissionAmount(parts[index], line.percent) }));
+      const multi = detail.length > 1;
+      const commission = detail.reduce((sum, line) => sum + line.commission, 0);
+      if (multi) commissionPercent = money.charged ? Math.floor((commission * 100) / money.charged) : 0;
       const day = await businessDate(tx, ctx);
       await tx`
         insert into cash_drawers (shop_id, business_date, status)
@@ -359,18 +409,27 @@ export async function completeCheckout(
         insert into checkouts (
           shop_id, member_id, service_id, service_name, business_date,
           list_price, extras, discount, discount_reason, charged, tip,
-          currency, payment_method, commission_percent, commission_amount, client_key, appointment_id
+          currency, payment_method, commission_percent, commission_amount, client_key, appointment_id, multi
         ) values (
           ${ctx.shopId}::uuid, ${memberId}::uuid, ${serviceId}::uuid,
-          ${service.name}, ${day}::date, ${money.listPrice}, ${money.extras},
+          ${detail.map((line) => line.name).join(" + ")}, ${day}::date, ${money.listPrice}, ${money.extras},
           ${money.discount}, ${money.discountReason}, ${money.charged}, ${input.tip},
           ${ctx.currency}, ${paymentMethod}, ${commissionPercent}, ${commission},
-          ${input.clientKey}::uuid, ${appointmentId}::uuid
+          ${input.clientKey}::uuid, ${appointmentId}::uuid, ${multi}
         )
         returning id, service_name as "serviceName", charged, tip,
                   commission_amount as "commissionAmount",
                   payment_method as "paymentMethod"
       `;
+      if (multi) {
+        for (const [index, line] of detail.entries()) {
+          await tx`
+            insert into checkout_lines (shop_id, checkout_id, position, service_id, service_name, list_price, charged, commission_percent, commission_amount)
+            values (${ctx.shopId}::uuid, ${inserted[0].id}::uuid, ${index + 1}, ${line.serviceId}::uuid, ${line.name},
+                    ${line.listPrice}, ${line.charged}, ${line.percent}, ${line.commission})
+          `;
+        }
+      }
       const products = await insertSaleLines(tx, ctx, {
         memberId,
         checkoutId: inserted[0].id,
@@ -379,6 +438,12 @@ export async function completeCheckout(
         paymentMethod,
         items,
       });
+      if (walkInId) {
+        await tx`
+          update walk_ins set status = 'done', member_id = ${memberId}::uuid, closed_at = now(), checkout_id = ${inserted[0].id}::uuid
+          where id = ${walkInId}::uuid and shop_id = ${ctx.shopId}::uuid
+        `;
+      }
       if (appointmentId) {
         await tx`
           update appointments set status = 'done', closed_at = now()
@@ -618,6 +683,7 @@ export async function listToday(ctx: ShopContext) {
       where c.shop_id = ${ctx.shopId}::uuid and c.business_date = ${day}::date
       order by c.completed_at desc
     `;
+    const outflows = await drawerOutflows(tx, ctx, day);
     return {
       day,
       voided,
@@ -627,7 +693,9 @@ export async function listToday(ctx: ShopContext) {
       productCost,
       drawerStatus: drawer[0]?.status ?? "open",
       checkouts,
-      expectedCash: byMethod.cash,
+      // En la gaveta queda lo cobrado en efectivo menos los gastos y vales que salieron de ella.
+      expectedCash: byMethod.cash - outflows,
+      outflows,
       byMethod,
       charged,
       tips,
@@ -716,8 +784,21 @@ async function listInside(tx: ShopTx, ctx: ShopContext, day: string) {
   `;
   const expectedCash =
     checkouts.filter((row) => row.payment_method === "cash").reduce((sum, row) => sum + row.charged + row.tip, 0) +
-    (products?.cash ?? 0);
+    (products?.cash ?? 0) -
+    (await drawerOutflows(tx, ctx, day));
   return { expectedCash };
+}
+
+// Gastos y vales pagados con plata de la gaveta ese día. Solo el dueño los ve y solo a él le importa la caja.
+async function drawerOutflows(tx: ShopTx, ctx: ShopContext, day: string) {
+  if (ctx.role !== "owner") return 0;
+  const [row] = await tx<{ total: number }[]>`
+    select (
+      (select coalesce(sum(amount), 0) from live_expenses where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date and from_drawer)
+      + (select coalesce(sum(amount), 0) from live_advances where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date and from_drawer)
+    )::int as total
+  `;
+  return row?.total ?? 0;
 }
 
 // Anula un cobro sin borrarlo: queda registrado aparte, con motivo y quién lo anuló, y deja de contar en la caja,
@@ -751,6 +832,11 @@ export async function voidCheckout(ctx: ShopContext, checkoutId: string, reason:
       await tx`
         insert into checkout_voids (checkout_id, shop_id, reason, voided_by_member_id)
         values (${checkoutId}::uuid, ${ctx.shopId}::uuid, ${why}, ${ctx.memberId}::uuid)
+      `;
+      // Si venía de la fila sin cita, el turno vuelve a quedar por cobrar.
+      await tx`
+        update walk_ins set status = 'attending', closed_at = null, checkout_id = null
+        where checkout_id = ${checkoutId}::uuid and shop_id = ${ctx.shopId}::uuid
       `;
       // Los productos vendidos con ese corte también se anulan y vuelven al inventario.
       await voidSaleLines(tx, ctx, { checkoutId }, why);

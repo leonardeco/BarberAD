@@ -14,7 +14,9 @@ export async function payBarberAction(_prev: PayState, formData: FormData): Prom
   try {
     const result = await payBarber(ctx, String(formData.get("memberId") ?? ""));
     revalidatePath("/liquidar");
-    return { ok: true, message: `Pago registrado: ${formatCop(result.total)} por ${result.cuts === 1 ? "1 corte" : `${result.cuts} cortes`}.` };
+    const advances = result.advances ? ` Se descontaron ${formatCop(result.advances)} de vales.` : "";
+    revalidatePath("/gastos");
+    return { ok: true, message: `Pago registrado: ${formatCop(result.total)} por ${result.cuts === 1 ? "1 corte" : `${result.cuts} cortes`}.${advances}` };
   } catch (error) {
     if (error instanceof ShopError) return { ok: false, message: error.message };
     throw error;

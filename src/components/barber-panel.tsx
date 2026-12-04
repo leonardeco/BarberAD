@@ -30,7 +30,9 @@ export function BarberPanel({ report, self }: { report: BarberReport; self: bool
   const { totals, previous, owed } = report;
   const compareLabel = report.days === 1 ? "día anterior" : "período anterior";
   const maxDay = Math.max(1, ...report.byDay.map((d) => d.commission));
-  const owedTotal = owed.commission + owed.tips;
+  const owedGross = owed.commission + owed.tips;
+  const discount = Math.min(owed.advances, owedGross);
+  const owedTotal = owedGross - discount;
   const you = (mine: string, theirs: string) => (self ? mine : theirs);
 
   return (
@@ -76,6 +78,12 @@ export function BarberPanel({ report, self }: { report: BarberReport; self: bool
               ? "Todo está pagado."
               : `Comisión ${formatCop(owed.commission)} + propinas ${formatCop(owed.tips)} · desde ${dayLabel(owed.from!, "short").toLowerCase()}`}
           </p>
+          {owed.advances ? (
+            <p className="text-sm text-[#FBBF24]">
+              {discount ? `Ya se restaron ${formatCop(discount)} de vales.` : `Vales por descontar: ${formatCop(owed.advances)}.`}
+              {discount && owed.advances > discount ? ` Quedan ${formatCop(owed.advances - discount)} para la próxima.` : ""}
+            </p>
+          ) : null}
           <p className="mt-1 text-xs text-[#94A3B8]">No depende del período: es todo lo que falta por pagar.</p>
           {!self && owed.cuts + owed.products > 0 ? (
             <Link className="mt-2 inline-flex min-h-12 items-center text-sm text-[#D97706]" href="/liquidar">
@@ -207,9 +215,10 @@ export function BarberPanel({ report, self }: { report: BarberReport; self: bool
                     {payout.from && payout.to
                       ? ` · del ${dayLabel(payout.from, "short").toLowerCase()} al ${dayLabel(payout.to, "short").toLowerCase()}`
                       : ""}
+                    {payout.advanceDeducted ? ` · vales ${formatCop(payout.advanceDeducted)}` : ""}
                   </span>
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums">{formatCop(payout.commission + payout.tips)}</span>
+                <span className="shrink-0 font-semibold tabular-nums">{formatCop(payout.commission + payout.tips - payout.advanceDeducted)}</span>
               </li>
             ))}
           </ul>

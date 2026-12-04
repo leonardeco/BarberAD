@@ -29,7 +29,10 @@ export default async function PayoutsPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {pending.map((row) => {
-            const total = row.commission + row.tips;
+            const owed = row.commission + row.tips;
+            // Los vales se descuentan hasta donde alcance; lo que sobre queda para la próxima.
+            const discount = Math.min(row.advances, owed);
+            const total = owed - discount;
             return (
               <li key={row.memberId} className={`${cardClass} p-4`}>
                 <div className="flex items-baseline justify-between gap-3">
@@ -50,8 +53,14 @@ export default async function PayoutsPage() {
                     Comisión {formatCop(row.commission)} + propinas {formatCop(row.tips)}
                   </p>
                 ) : null}
+                {row.advances ? (
+                  <p className="text-sm text-[#FBBF24]">
+                    {row.cuts + row.products ? `Menos vales ${formatCop(discount)}` : `Vales por descontar ${formatCop(row.advances)}`}
+                    {row.cuts + row.products && row.advances > discount ? ` · quedan ${formatCop(row.advances - discount)} para la próxima` : ""}
+                  </p>
+                ) : null}
                 <div className="mt-3">
-                  <PayButton disabled={row.cuts + row.products === 0} label={formatCop(total)} memberId={row.memberId} />
+                  <PayButton covered={total === 0} disabled={row.cuts + row.products === 0} label={formatCop(total)} memberId={row.memberId} />
                 </div>
               </li>
             );
@@ -71,9 +80,10 @@ export default async function PayoutsPage() {
                   <p className="font-medium">{row.memberName}</p>
                   <p className="text-sm text-[#94A3B8]">
                     {row.cuts} cortes · {span(row.from, row.to)} · pagado {dayLabel(row.paidAt.slice(0, 10), "short").toLowerCase()}
+                    {row.advanceDeducted ? ` · vales ${formatCop(row.advanceDeducted)}` : ""}
                   </p>
                 </div>
-                <p className="font-semibold tabular-nums">{formatCop(row.commission + row.tips)}</p>
+                <p className="font-semibold tabular-nums">{formatCop(row.commission + row.tips - row.advanceDeducted)}</p>
               </li>
             ))}
           </ul>
