@@ -76,9 +76,9 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     assert.equal(await stockOf(oilId), 0);
     assert.equal((await inventory.sellableProducts(owner)).some((p) => p.id === oilId), false, "sin existencias no se ofrece");
 
-    // Caja: el efectivo esperado suma los productos en efectivo; la transferencia no.
+    // Hoy suma los productos en efectivo aparte de la transferencia.
     const today = await shop.listToday(owner);
-    assert.equal(today.expectedCash, 20000 + 50000);
+    assert.equal(today.byMethod.cash, 20000 + 50000);
     assert.equal(today.productSales, 80000);
     assert.equal(today.productCost, 2 * 15000 + 18000, "Hoy conoce el costo para calcular lo que le queda a la barbería");
     assert.equal(today.sales.length, 2);
@@ -135,13 +135,12 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
 
     const charge2 = () =>
       shop.completeCheckout(camilo, { serviceId: service.id, amount: 20000, reason: "", tip: 0, paymentMethod: "cash", clientKey: crypto.randomUUID() });
-    // Cerrar la caja suma los productos en efectivo; la liquidación mezcla cortes y productos.
+    // La liquidación mezcla cortes y productos.
     await charge2();
     const mixed = (await reports.pendingPayouts(owner)).find((p) => p.memberId === camilo.memberId)!;
     assert.deepEqual({ cuts: mixed.cuts, commission: mixed.commission }, { cuts: 1, commission: 10000 });
 
-    const expected = (await shop.listToday(owner)).expectedCash;
-    assert.equal(expected, 20000 + 25000);
+    assert.equal((await shop.listToday(owner)).byMethod.cash, 20000 + 25000);
 
     // Dos ventas al mismo tiempo de la última unidad: solo una pasa.
     const lastId = (await inventory.createProduct(owner, { ...wax, name: "Polvo", stock: 1, commissionPercent: null }))!;
@@ -176,8 +175,6 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     assert.equal((await inventory.listProducts(owner)).length, 2);
     await assert.rejects(() => admin`delete from stock_movements`);
     await assert.rejects(() => admin`update product_sales set total = 0`);
-    const closed = await shop.closeDrawer(owner, 0);
-    assert.equal(closed.expectedCash, (await shop.listToday(owner)).expectedCash);
   } finally {
     await admin.end();
   }

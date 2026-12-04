@@ -18,7 +18,7 @@ export default function TermsPage() {
 
       <h2>1. Qué es BarberAD</h2>
       <p>
-        Una aplicación web para barberías: agenda y reservas en línea, cobros, comisiones, caja, reportes y avisos por WhatsApp.
+        Una aplicación web para barberías: agenda y reservas en línea, cobros, comisiones, reportes y avisos por WhatsApp.
         BarberAD no presta servicios de barbería ni es parte de la relación entre la barbería y sus clientes.
       </p>
 
@@ -62,7 +62,7 @@ export default function TermsPage() {
       <h2>6. Disponibilidad y responsabilidad</h2>
       <p>
         Trabajamos para que el servicio esté disponible y sus cálculos sean correctos, pero puede haber interrupciones por
-        mantenimiento o fallas de terceros. Los reportes, comisiones y cierres de caja son una ayuda: la barbería debe revisarlos
+        mantenimiento o fallas de terceros. Los reportes, las comisiones son una ayuda: la barbería debe revisarlos
         antes de pagar o declarar. En la medida que lo permita la ley, la responsabilidad de BarberAD se limita a lo pagado por
         el servicio en los últimos tres meses.
       </p>

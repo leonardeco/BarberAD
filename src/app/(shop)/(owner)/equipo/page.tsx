@@ -5,7 +5,7 @@ import { getShopContext } from "@/server/session";
 import { listMembers } from "@/server/shop";
 import { deactivateMemberAction } from "./actions";
 import { BarberForm } from "./barber-form";
-import { MemberTools } from "./member-tools";
+import { MemberTools, ReactivateMember } from "./member-tools";
 
 export const metadata = { title: "Equipo" };
 
@@ -21,8 +21,8 @@ export default async function TeamPage() {
         <h2 className="text-lg font-semibold">En la barbería</h2>
         <ul className="mt-3 flex flex-col gap-2">
           {members.map((member) => (
-            <li key={member.id} className={`${cardClass} p-4 ${member.active ? "" : "opacity-60"}`}>
-              <div className="flex items-center gap-3">
+            <li key={member.id} className={`${cardClass} p-4`}>
+              <div className={`flex items-center gap-3 ${member.active ? "" : "opacity-60"}`}>
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D97706]/20 text-sm font-semibold text-[#FBBF24]">
                   {member.display_name.trim().charAt(0).toUpperCase()}
                 </span>
@@ -50,6 +50,7 @@ export default async function TeamPage() {
                   </form>
                 </details>
               ) : null}
+              {member.role === "barber" && !member.active ? <ReactivateMember memberId={member.id} /> : null}
             </li>
           ))}
         </ul>

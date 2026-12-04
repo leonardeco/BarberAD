@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "BarberAD",
     short_name: "BarberAD",
-    description: "Cobro de cortes, comisiones y caja para tu barbería.",
+    description: "Cobro de cortes, comisiones y reportes para tu barbería.",
     lang: "es-CO",
     start_url: "/hoy",
     display: "standalone",

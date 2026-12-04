@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { Banknote, Scissors, Wallet } from "lucide-react";
+import { Banknote, Scissors, BarChart3 } from "lucide-react";
 import { Logo } from "./logo";
 
 const points = [
   { icon: Scissors, text: "Cobras un corte en tres toques, de pie junto a la silla." },
   { icon: Banknote, text: "La comisión de cada barbero sale sola, sin cuentas a mano." },
-  { icon: Wallet, text: "Cierras la caja sabiendo cuánto efectivo debe haber." },
+  { icon: BarChart3, text: "Sabes cuántos cortes se hicieron y cuánto le toca a cada quien." },
 ];
 
 export function AuthFrame({
@@ -30,7 +30,7 @@ export function AuthFrame({
         <Logo />
         <div className="relative">
           <p className="max-w-md text-4xl font-semibold leading-tight tracking-tight">
-            Del sillón a la caja, sin cuaderno.
+            Cada corte anotado, sin cuaderno.
           </p>
           <ul className="mt-8 flex max-w-md flex-col gap-4">
             {points.map(({ icon: Icon, text }) => (

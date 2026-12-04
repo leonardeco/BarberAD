@@ -146,18 +146,16 @@ test("operación diaria: varios servicios, turnos sin cita, bloqueos, reprograma
     assert.equal((await agenda.dayAgenda(owner, agenda.addDays(target, 1))).blocks[0].allDay, true);
 
     // ---- Gastos y vales (Pro) ----
-    const rent = { category: "arriendo", description: "diciembre", amount: 5000, fromDrawer: true };
+    const rent = { category: "arriendo", description: "diciembre", amount: 5000 };
     await assert.rejects(() => expenses.createExpense(owner, rent), /plan Pro/);
     await admin`update shops set plan_until = now() + interval '30 days' where id = ${owner.shopId}::uuid`;
     await assert.rejects(() => expenses.createExpense(camilo, rent), /Solo el dueño/);
     await assert.rejects(() => expenses.createExpense(owner, { ...rent, amount: 0 }), /entero de pesos/);
-    await assert.rejects(() => expenses.createExpense(owner, { ...rent, day: agenda.addDays(day, -1) }), /solo sale plata del día de hoy/);
-    const before = (await shop.listToday(owner)).expectedCash;
+    await assert.rejects(() => expenses.createExpense(owner, { ...rent, day: agenda.addDays(day, 1) }), /no puede ser después de hoy/);
     await expenses.createExpense(owner, rent);
-    await expenses.createExpense(owner, { ...rent, category: "servicios", amount: 7000, fromDrawer: false });
+    await expenses.createExpense(owner, { ...rent, category: "servicios", amount: 7000 });
     // Un vale más grande que lo que se le debe a Camilo (13.000 + 10.832 de comisión).
-    await expenses.createAdvance(owner, { memberId: camilo.memberId, amount: 40000, note: "", fromDrawer: true });
-    assert.equal((await shop.listToday(owner)).expectedCash, before - 5000 - 40000);
+    await expenses.createAdvance(owner, { memberId: camilo.memberId, amount: 40000, note: "" });
     assert.equal((await reports.shopReport(owner, day, day)).totals.expenses, 12000);
     const totals = (await reports.shopReport(owner, day, day)).totals;
     assert.equal(totals.netProfit, totals.shopProfit - 12000, "los vales no son gasto");
@@ -196,14 +194,21 @@ test("operación diaria: varios servicios, turnos sin cita, bloqueos, reprograma
     const history = await reports.payoutHistory(owner, camilo.memberId);
     assert.equal(history.reduce((sum, row) => sum + row.advanceDeducted, 0), 40000);
 
-    // Con la caja cerrada no sale plata de la gaveta ni se anula lo que salió.
-    const cashBefore = (await shop.listToday(owner)).expectedCash;
-    const closed = await shop.closeDrawer(owner, 0);
-    assert.equal(closed.expectedCash, cashBefore);
-    await assert.rejects(() => expenses.createExpense(owner, rent), /caja de hoy ya está cerrada/);
-    const [drawerExpense] = (await expenses.listOutflows(owner)).expenses.filter((e) => e.fromDrawer && !e.voidReason);
-    await assert.rejects(() => expenses.voidOutflow(owner, "expense", drawerExpense.id, "x"), /ya se cerró/);
-    await expenses.createExpense(owner, { ...rent, fromDrawer: false });
+    // ---- Reactivar un barbero ----
+    const login = async () => auth.contextForUser(diego.userId);
+    await shop.deactivateMember(owner, diego.memberId);
+    assert.equal(await login(), null, "desactivado no entra");
+    await assert.rejects(() => shop.reactivateMember(camilo, diego.memberId), /Solo el dueño/);
+    await assert.rejects(() => shop.reactivateMember(other, diego.memberId), /no existe/);
+    await shop.reactivateMember(owner, diego.memberId);
+    assert.equal((await login())?.memberId, diego.memberId);
+    await auth.authenticate("g@o.local", "clave-segura");
+    // En el plan Gratis no pasan de 2 barberos activos, tampoco reactivando.
+    await shop.deactivateMember(owner, diego.memberId);
+    await barber("t@o.local", "Teo", 50);
+    await admin`update shops set plan_until = now() - interval '1 day' where id = ${owner.shopId}::uuid`;
+    await assert.rejects(() => shop.reactivateMember(owner, diego.memberId), /hasta 2 barberos/);
+    assert.equal(await login(), null);
   } finally {
     await admin.end();
   }

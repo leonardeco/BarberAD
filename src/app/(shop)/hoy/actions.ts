@@ -24,7 +24,6 @@ export async function voidCheckoutAction(_prev: VoidState, formData: FormData): 
     throw error;
   }
   revalidatePath("/hoy");
-  revalidatePath("/caja");
   revalidatePath("/agenda");
   return { ok: true, message: "Cobro anulado." };
 }
@@ -39,7 +38,6 @@ export async function voidSaleAction(_prev: VoidState, formData: FormData): Prom
     throw error;
   }
   revalidatePath("/hoy");
-  revalidatePath("/caja");
   revalidatePath("/inventario");
   return { ok: true, message: "Venta anulada. Las unidades volvieron al inventario." };
 }

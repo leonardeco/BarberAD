@@ -94,11 +94,6 @@ test("anular un cobro: deja de contar, queda registrado y tiene límites", async
   const agendaAfter = (await agenda.dayAgenda(owner, agenda.addDays(day, 1))).appointments[0];
   assert.equal(agendaAfter.charged, 21000);
 
-  // Con la caja cerrada ya no se anula.
-  const last = await pay(owner);
-  await shop.closeDrawer(owner, 0);
-  await assert.rejects(() => shop.voidCheckout(owner, last.id, "tarde"), /ya se cerró/);
-
   // Las anulaciones no se editan ni se borran.
   const postgres = (await import("postgres")).default;
   const admin = postgres(adminUrl("barberad_test"), { max: 1 });

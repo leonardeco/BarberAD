@@ -1,6 +1,6 @@
 import { withShop, type ShopTx } from "./db";
 import { ShopError, messageFromDatabase } from "./errors";
-import { MAX_DRAWER_PESOS, commissionAmount, deriveMoney, splitByPrice, wholePesos } from "./money";
+import { commissionAmount, deriveMoney, splitByPrice, wholePesos } from "./money";
 import type { CheckoutReceipt, PaymentMethod, ShopContext } from "./types";
 import { checkCommission, checkDuration, cleanName } from "./validation";
 import { cleanItems, insertSaleLines, voidSaleLines, type SaleItem, type SoldLine } from "./inventory";
@@ -116,6 +116,24 @@ export async function deactivateMember(ctx: ShopContext, memberId: string) {
       and shop_id = ${ctx.shopId}::uuid
       and role = 'barber'
   `);
+}
+
+// Vuelve a entrar con el mismo correo y la misma contraseña. El límite del plan Gratis lo cuida la base.
+export async function reactivateMember(ctx: ShopContext, memberId: string) {
+  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede reactivar un barbero.");
+  if (!/^[0-9a-f-]{36}$/i.test(memberId)) throw new ShopError("Ese barbero no existe.");
+  try {
+    const rows = await withShop(ctx, (tx) => tx`
+      update shop_members set active = true
+      where id = ${memberId}::uuid
+        and shop_id = ${ctx.shopId}::uuid
+        and role = 'barber'
+      returning id
+    `);
+    if (!rows[0]) throw new ShopError("Ese barbero no existe.");
+  } catch (error) {
+    guard(error);
+  }
 }
 
 export async function updateCommission(ctx: ShopContext, memberId: string, percent: number) {
@@ -400,11 +418,6 @@ export async function completeCheckout(
       const commission = detail.reduce((sum, line) => sum + line.commission, 0);
       if (multi) commissionPercent = money.charged ? Math.floor((commission * 100) / money.charged) : 0;
       const day = await businessDate(tx, ctx);
-      await tx`
-        insert into cash_drawers (shop_id, business_date, status)
-        values (${ctx.shopId}::uuid, ${day}::date, 'open')
-        on conflict (shop_id, business_date) do nothing
-      `;
       const inserted = await tx<CheckoutReceipt[]>`
         insert into checkouts (
           shop_id, member_id, service_id, service_name, business_date,
@@ -503,11 +516,6 @@ export async function sellProducts(
       `;
       if (!member) throw new ShopError("Ese barbero no existe.");
       const day = await businessDate(tx, ctx);
-      await tx`
-        insert into cash_drawers (shop_id, business_date, status)
-        values (${ctx.shopId}::uuid, ${day}::date, 'open')
-        on conflict (shop_id, business_date) do nothing
-      `;
       const lines = await insertSaleLines(tx, ctx, {
         memberId,
         checkoutId: null,
@@ -532,8 +540,8 @@ export async function voidProductSale(ctx: ShopContext, saleKey: string, reason:
   if (why.length > 120) throw new ShopError("El motivo es demasiado largo (máximo 120 caracteres).");
   try {
     await withShop(ctx, async (tx) => {
-      const rows = await tx<{ member_id: string; business_date: string; checkout_id: string | null }[]>`
-        select member_id, business_date::text as business_date, checkout_id
+      const rows = await tx<{ member_id: string; checkout_id: string | null }[]>`
+        select member_id, checkout_id
         from product_sales where shop_id = ${ctx.shopId}::uuid and sale_key = ${saleKey}::uuid
         limit 1
       `;
@@ -541,12 +549,6 @@ export async function voidProductSale(ctx: ShopContext, saleKey: string, reason:
       if (!sale) throw new ShopError("Esa venta no existe.");
       if (sale.checkout_id) throw new ShopError("Esos productos se vendieron con un corte: anula el cobro del corte.");
       await tx`select id from shop_members where id = ${sale.member_id}::uuid for update`;
-      const drawer = await tx<{ status: string }[]>`
-        select status from cash_drawers
-        where shop_id = ${ctx.shopId}::uuid and business_date = ${sale.business_date}::date
-        for update
-      `;
-      if (drawer[0]?.status === "closed") throw new ShopError("La caja de ese día ya se cerró; no se puede anular.");
       const voided = await voidSaleLines(tx, ctx, { saleKey }, why);
       if (voided === 0) throw new ShopError("Esa venta ya estaba anulada.");
     });
@@ -589,10 +591,6 @@ export type BarberDay = {
 export async function listToday(ctx: ShopContext) {
   return withShop(ctx, async (tx) => {
     const day = await businessDate(tx, ctx);
-    const drawer = await tx<{ status: "open" | "closed" }[]>`
-      select status from cash_drawers
-      where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date
-    `;
     const checkouts = await tx<TodayCheckout[]>`
       select c.id, c.service_name as "serviceName", c.charged, c.tip,
              c.commission_amount as "commissionAmount",
@@ -683,7 +681,6 @@ export async function listToday(ctx: ShopContext) {
       where c.shop_id = ${ctx.shopId}::uuid and c.business_date = ${day}::date
       order by c.completed_at desc
     `;
-    const outflows = await drawerOutflows(tx, ctx, day);
     return {
       day,
       voided,
@@ -691,11 +688,7 @@ export async function listToday(ctx: ShopContext) {
       productSales,
       productCommission,
       productCost,
-      drawerStatus: drawer[0]?.status ?? "open",
       checkouts,
-      // En la gaveta queda lo cobrado en efectivo menos los gastos y vales que salieron de ella.
-      expectedCash: byMethod.cash - outflows,
-      outflows,
       byMethod,
       charged,
       tips,
@@ -707,101 +700,11 @@ export async function listToday(ctx: ShopContext) {
   });
 }
 
-export async function recentDrawers(ctx: ShopContext) {
-  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede ver los cierres.");
-  return withShop(ctx, (tx) => tx<{
-    day: string;
-    expectedCash: number;
-    countedCash: number;
-  }[]>`
-    select business_date::text as day,
-           expected_cash as "expectedCash",
-           counted_cash as "countedCash"
-    from cash_drawers
-    where shop_id = ${ctx.shopId}::uuid and status = 'closed'
-    order by business_date desc
-    limit 7
-  `);
-}
-
 export async function visibleCheckoutIds(ctx: ShopContext) {
   return withShop(ctx, (tx) => tx<{ id: string }[]>`select id from checkouts`);
 }
 
-export async function closeDrawer(ctx: ShopContext, countedCash: number) {
-  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede cerrar la caja.");
-  wholePesos(countedCash, "El efectivo contado", MAX_DRAWER_PESOS);
-  try {
-    return await withShop(ctx, async (tx) => {
-      const day = await businessDate(tx, ctx);
-      await tx`
-        insert into cash_drawers (shop_id, business_date, status)
-        values (${ctx.shopId}::uuid, ${day}::date, 'open')
-        on conflict (shop_id, business_date) do nothing
-      `;
-      // Se bloquea la caja del día ANTES de sumar. Un cobro que entre a la vez espera
-      // aquí (su trigger pide el mismo candado): o queda dentro de la suma, o se rechaza
-      // por caja cerrada. Nunca queda un cobro en efectivo fuera del esperado.
-      const locked = await tx<{ status: string }[]>`
-        select status from cash_drawers
-        where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date
-        for update
-      `;
-      if (locked[0]?.status === "closed") throw new ShopError("La caja de hoy ya está cerrada.");
-      const today = await listInside(tx, ctx, day);
-      const rows = await tx<{ status: string }[]>`
-        update cash_drawers
-        set status = 'closed',
-            closed_at = now(),
-            closed_by_member_id = ${ctx.memberId}::uuid,
-            expected_cash = ${today.expectedCash},
-            counted_cash = ${countedCash}
-        where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date
-        returning status
-      `;
-      if (!rows[0]) throw new ShopError("No se pudo cerrar la caja.");
-      return {
-        expectedCash: today.expectedCash,
-        countedCash,
-        difference: countedCash - today.expectedCash,
-      };
-    });
-  } catch (error) {
-    guard(error);
-  }
-}
-
-async function listInside(tx: ShopTx, ctx: ShopContext, day: string) {
-  const checkouts = await tx<{ charged: number; tip: number; payment_method: PaymentMethod }[]>`
-    select charged, tip, payment_method
-    from live_checkouts
-    where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date
-  `;
-  const [products] = await tx<{ cash: number }[]>`
-    select coalesce(sum(total), 0)::int as cash
-    from live_product_sales
-    where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date and payment_method = 'cash'
-  `;
-  const expectedCash =
-    checkouts.filter((row) => row.payment_method === "cash").reduce((sum, row) => sum + row.charged + row.tip, 0) +
-    (products?.cash ?? 0) -
-    (await drawerOutflows(tx, ctx, day));
-  return { expectedCash };
-}
-
-// Gastos y vales pagados con plata de la gaveta ese día. Solo el dueño los ve y solo a él le importa la caja.
-async function drawerOutflows(tx: ShopTx, ctx: ShopContext, day: string) {
-  if (ctx.role !== "owner") return 0;
-  const [row] = await tx<{ total: number }[]>`
-    select (
-      (select coalesce(sum(amount), 0) from live_expenses where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date and from_drawer)
-      + (select coalesce(sum(amount), 0) from live_advances where shop_id = ${ctx.shopId}::uuid and business_date = ${day}::date and from_drawer)
-    )::int as total
-  `;
-  return row?.total ?? 0;
-}
-
-// Anula un cobro sin borrarlo: queda registrado aparte, con motivo y quién lo anuló, y deja de contar en la caja,
+// Anula un cobro sin borrarlo: queda registrado aparte, con motivo y quién lo anuló, y deja de contar en
 // los reportes y la liquidación. Si venía de una cita, la cita vuelve a quedar por cobrar.
 export async function voidCheckout(ctx: ShopContext, checkoutId: string, reason: string) {
   if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede anular un cobro.");
@@ -811,20 +714,14 @@ export async function voidCheckout(ctx: ShopContext, checkoutId: string, reason:
   if (why.length > 120) throw new ShopError("El motivo es demasiado largo (máximo 120 caracteres).");
   try {
     await withShop(ctx, async (tx) => {
-      const rows = await tx<{ member_id: string; business_date: string; appointment_id: string | null }[]>`
-        select member_id, business_date::text as business_date, appointment_id
+      const rows = await tx<{ member_id: string; appointment_id: string | null }[]>`
+        select member_id, appointment_id
         from checkouts where id = ${checkoutId}::uuid and shop_id = ${ctx.shopId}::uuid
       `;
       const checkout = rows[0];
       if (!checkout) throw new ShopError("Ese cobro no existe.");
-      // Mismos candados que el cierre de caja y la liquidación, para no cruzarse con ellos.
+      // Mismo candado que la liquidación, para no cruzarse con ella.
       await tx`select id from shop_members where id = ${checkout.member_id}::uuid for update`;
-      const drawer = await tx<{ status: string }[]>`
-        select status from cash_drawers
-        where shop_id = ${ctx.shopId}::uuid and business_date = ${checkout.business_date}::date
-        for update
-      `;
-      if (drawer[0]?.status === "closed") throw new ShopError("La caja de ese día ya se cerró; no se puede anular.");
       const already = await tx`select 1 from checkout_voids where checkout_id = ${checkoutId}::uuid`;
       if (already.length) throw new ShopError("Ese cobro ya estaba anulado.");
       const paid = await tx`select 1 from payout_items where checkout_id = ${checkoutId}::uuid`;

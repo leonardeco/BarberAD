@@ -52,7 +52,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <RefreshToday />
       <PageTitle
         title="Hoy"
-        detail={`${longDay(today.day)} · ${today.drawerStatus === "closed" ? "caja cerrada" : "caja abierta"}`}
+        detail={longDay(today.day)}
         action={
           <div className="hidden shrink-0 lg:block">
             <Link className={`${buttonClass.replace("w-full", "w-auto")} px-6`} href="/cobrar">
@@ -128,7 +128,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             />
             <Stat label="Ticket promedio" value={formatCop(today.averageTicket)} />
             <Stat label="Comisiones" value={formatCop(today.commission)} detail="Lo que se le debe al equipo" />
-            <Stat label="Efectivo en caja" value={formatCop(today.expectedCash)} detail={today.outflows ? `Menos ${formatCop(today.outflows)} de gastos y vales` : "Cobros y propinas en efectivo"} />
             <Stat
               label="Descuentos"
               value={today.discounts}
@@ -252,7 +251,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                     {cut.isOwner ? null : (
                       <p className="mt-1 text-xs text-[#94A3B8]">Comisión {formatCop(cut.commissionAmount)}</p>
                     )}
-                    {owner && today.drawerStatus === "open" ? <VoidForm checkoutId={cut.id} /> : null}
+                    {owner ? <VoidForm checkoutId={cut.id} /> : null}
                   </div>
                 </li>
               );
@@ -282,7 +281,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                       {sale.checkoutId ? " · con un corte" : ""}
                     </p>
                     {sale.commission ? <p className="mt-1 text-xs text-[#94A3B8]">Comisión {formatCop(sale.commission)}</p> : null}
-                    {!sale.checkoutId && today.drawerStatus === "open" ? <VoidForm saleKey={sale.saleKey} /> : null}
+                    {!sale.checkoutId ? <VoidForm saleKey={sale.saleKey} /> : null}
                   </div>
                 </li>
               );

@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  Caja de una barbería para usarla de pie, con el celular en la mano.
+  La cuenta de los cortes de una barbería, para llevarla de pie y con el celular en la mano.
 </p>
 
-El dueño registra la barbería, arma la carta de servicios, mete al equipo, cobra un corte y cierra la caja del día. Cada barbero entra con su correo y solo ve sus cortes y su comisión.
+El dueño registra la barbería, arma la carta de servicios, mete al equipo y lleva la cuenta de cuántos cortes se hicieron, cuánto se cobró y cuánto le toca a cada quien. El dueño o el barbero anota cada corte con su valor; la comisión sale sola. Cada barbero entra con su correo y solo ve lo suyo. No hay cierre de caja: se cobra a cualquier hora.
 
 ![Panel del día visto por el dueño](docs/screenshots/hoy.png)
 
@@ -44,18 +44,17 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 - **Plan.** Gratis: hasta 2 barberos además del dueño y 50 reservas en línea al mes (agendar a mano no cuenta). Pro: todo ilimitado, **$20.000 al mes**, pagado por adelantado con Wompi (tarjeta, PSE, Nequi): 1 mes $20.000, 6 meses $108.000 (10% menos) o 12 meses $192.000 (20% menos). Se activa cuando Wompi confirma el pago y no se renueva solo.
 - **Guía de inicio.** Al entrar, Hoy muestra cuatro pasos: armar la carta, cobrar el primer corte, sumar al equipo y completar los datos de la barbería. Se marcan solos y la guía desaparece cuando están todos, o antes si la oculta.
 - **Servicios.** Nombre, duración y precio en pesos enteros. Trae plantillas de un toque (corte clásico, fade, barba, corte + barba, infantil, cejas) y cada servicio se puede editar o eliminar. Eliminarlo lo saca de la carta sin tocar los cobros ni las citas que ya tiene.
-- **Equipo.** Cada barbero con su correo, una contraseña inicial y su porcentaje de comisión. Después puede cambiarle la comisión, que aplica desde el siguiente cobro, o ponerle una contraseña nueva si la olvidó.
-- **Hoy.** Las citas que faltan por atender, con botón para cobrarlas. Lo cobrado por método de pago, el ticket promedio, las comisiones que se le deben al equipo, el efectivo que debe haber en la gaveta, los descuentos con su motivo y lo que hizo cada barbero.
+- **Equipo.** Cada barbero con su correo, una contraseña inicial y su porcentaje de comisión. Después puede cambiarle la comisión, que aplica desde el siguiente cobro, ponerle una contraseña nueva si la olvidó, desactivarlo y volver a activarlo (entra con el mismo correo; en Gratis respeta el límite de 2 barberos).
+- **Hoy.** Las citas que faltan por atender, con botón para cobrarlas. Lo cobrado por método de pago, el ticket promedio, las comisiones que se le deben al equipo, los descuentos con su motivo y lo que hizo cada barbero.
 - **Reportes.** Hoy, ayer, esta semana, este mes, el mes pasado o un rango de fechas. Lo principal es **cuánto le queda a la barbería**: lo cobrado menos las comisiones del equipo (lo que cobra el dueño con sus manos es todo de la barbería, y las propinas son de los barberos). Compara contra el período anterior y muestra cortes, ticket promedio, métodos de pago, día a día, por servicio y por barbero (su comisión, lo que deja a la barbería y qué tanto se llenó su agenda), y cuántas citas se atendieron, no vinieron o se cancelaron. Se baja a Excel.
-- **Liquidar comisiones.** Lo que se le debe a cada barbero desde su último pago: comisión más propinas, que entraron a la caja. Al marcarlo como pagado queda registrado con los cobros exactos que cubre; un cobro no se paga dos veces y uno que entre mientras se liquida queda para el siguiente pago.
+- **Liquidar comisiones.** Lo que se le debe a cada barbero desde su último pago: comisión más propinas. Al marcarlo como pagado queda registrado con los cobros exactos que cubre; un cobro no se paga dos veces y uno que entre mientras se liquida queda para el siguiente pago.
 - **Inventario (plan Pro).** Productos con precio de venta, costo, unidades, mínimo y comisión opcional para el barbero. Se agregan, editan y eliminan; las entradas de mercancía suman, y el uso en la silla o una corrección de conteo restan con motivo. Las existencias nunca se escriben a mano: salen de esos movimientos, que no se borran. Avisa en Hoy cuando algo llega a su mínimo. En Gratis la pantalla se ve bloqueada; si el Pro vence, los productos se guardan pero no se venden hasta renovar.
-- **Venta de productos.** En Cobrar, el dueño o el barbero agrega productos al cobro del corte o vende solo productos. No deja vender más de lo que hay, ni aunque dos vendan el último al tiempo. Lo vendido entra en la caja, en Reportes (con la ganancia de cada producto: venta menos costo y comisión) y en la liquidación del barbero. Anular el corte anula sus productos y devuelve las unidades; una venta suelta se anula desde Hoy.
+- **Venta de productos.** En Cobrar, el dueño o el barbero agrega productos al cobro del corte o vende solo productos. No deja vender más de lo que hay, ni aunque dos vendan el último al tiempo. Lo vendido entra en Hoy, en Reportes (con la ganancia de cada producto: venta menos costo y comisión) y en la liquidación del barbero. Anular el corte anula sus productos y devuelve las unidades; una venta suelta se anula desde Hoy.
 - **Comisión por servicio.** Opcional: por ejemplo 50% en cortes y 30% en barba. Si el servicio no la tiene, se usa la del barbero.
 - **Varios servicios en un cobro.** Corte más cejas, por ejemplo: un solo cobro, con la comisión de cada servicio según su porcentaje.
-- **Gastos y vales (plan Pro).** El dueño anota los gastos del local y los adelantos a los barberos. Lo que sale de la gaveta resta del efectivo esperado, Reportes muestra la ganancia real y los vales se descuentan al liquidar; si no alcanza, el resto queda para el siguiente pago. No se borran: se anulan con motivo.
+- **Gastos y vales (plan Pro).** El dueño anota los gastos del local y los adelantos a los barberos. Reportes muestra la ganancia real y los vales se descuentan al liquidar; si no alcanza, el resto queda para el siguiente pago. No se borran: se anulan con motivo.
 - **Cobrar a nombre de un barbero.** El dueño elige quién atendió; el cobro y la comisión quedan a nombre de ese barbero.
-- **Anular un cobro.** Si se cobró mal, el dueño lo anula desde Hoy con un motivo. El cobro no se borra: queda tachado en "Anulados hoy" y deja de contar en la caja, los reportes y la liquidación. Si venía de una cita, la cita vuelve a quedar por cobrar. No se puede anular con la caja de ese día cerrada ni si la comisión ya se le pagó al barbero.
-- **Caja.** El efectivo esperado contra el contado, con lo que sobra o falta, y los últimos siete cierres. Cerrada, ese día no recibe otro cobro.
+- **Anular un cobro.** Si se cobró mal, el dueño lo anula desde Hoy con un motivo. El cobro no se borra: queda tachado en "Anulados hoy" y deja de contar en los reportes y la liquidación. Si venía de una cita, la cita vuelve a quedar por cobrar. No se puede anular si la comisión ya se le pagó al barbero.
 - **Mi cuenta.** Teléfono, dirección, Instagram y una descripción de la barbería, que salen en la página pública, y el cambio de contraseña.
 
 - **Agenda.** El día de cada barbero con sus citas, quién reservó en línea, botón de WhatsApp y cancelar. Desde ahí también se agenda a mano: solo el día, la hora y el barbero son obligatorios. Sin servicio la cita ocupa 30 minutos y el servicio se elige al cobrar; sin WhatsApp no se crea ficha de cliente ni hay avisos.
@@ -115,7 +114,7 @@ En local, sin correo configurado (`SMTP_USER` y `SMTP_PASSWORD`, o `RESEND_API_K
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Migra y abre el servidor en el puerto 3000. |
-| `npm test` | Comprueba que una barbería no vea ni edite lo de otra, que un cobro no se pueda cambiar, que los enlaces de recuperación sirvan una sola vez, que la caja cuente un cobro que entra mientras se cierra y los topes de los montos. Usa la base `barberad_test`. |
+| `npm test` | Comprueba que una barbería no vea ni edite lo de otra, que un cobro no se pueda cambiar, que los enlaces de recuperación sirvan una sola vez y que los montos respeten sus topes. Usa la base `barberad_test`. |
 | `npm run typecheck` | Revisa los tipos de todo el proyecto, pruebas incluidas. |
 | `npm run db:migrate` | Aplica las migraciones pendientes sobre `barberad`. |
 | `npm run build` | Compila. |
@@ -129,7 +128,7 @@ El Postgres embebido no corre como `root` (es lo normal dentro de un contenedor 
 
 ## Límites
 
-Un cobro, un precio o una propina pueden llegar hasta $10.000.000; el efectivo contado al cerrar, hasta $1.000.000.000. Los nombres, hasta 80 caracteres; el motivo de un descuento, hasta 120; la contraseña, entre 8 y 200.
+Un cobro, un precio o una propina pueden llegar hasta $10.000.000. Los nombres, hasta 80 caracteres; el motivo de un descuento, hasta 120; la contraseña, entre 8 y 200.
 
 ## Publicar
 
@@ -181,8 +180,6 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
 
 ## Lo que sigue
 
-- **Reabrir o cobrar tarde.** Cerrada la caja, ese día no admite más cobros hasta la medianoche. Un cliente que llega después del cierre no se puede cobrar.
-- **Reactivar a un barbero** desactivado. Su correo queda ocupado y no se puede volver a registrar.
 - **Cobrar sin señal.** Si se va la señal, el cobro no se guarda. La clave del cobro ya permite reintentar sin duplicar; falta guardarlo en el celular y enviarlo al volver.
 - **Fotos** de la barbería y de los cortes en la página pública (necesita un servicio de almacenamiento de archivos).
 - **Renovación automática** del plan Pro (cobro recurrente con tarjeta guardada en Wompi).

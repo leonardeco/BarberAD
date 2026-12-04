@@ -45,28 +45,20 @@ function text(value: string, label: string) {
   return clean;
 }
 
-// El día de hoy en la barbería; si la plata sale de la gaveta, deja la caja del día abierta para el candado.
-async function outflowDay(tx: ShopTx, ctx: ShopContext, requested: string | undefined, fromDrawer: boolean) {
+// El día pedido, o el de hoy en la barbería. Nunca uno futuro.
+async function outflowDay(tx: ShopTx, ctx: ShopContext, requested: string | undefined) {
   const [row] = await tx<{ today: string }[]>`
     select (now() at time zone timezone)::date::text as today from shops where id = ${ctx.shopId}::uuid
   `;
   if (!row) throw new ShopError("No encontramos la barbería.");
   const day = requested || row.today;
   if (!isDay(day) || day > row.today) throw new ShopError("La fecha no puede ser después de hoy.");
-  if (fromDrawer && day !== row.today) throw new ShopError("De la caja solo sale plata del día de hoy.");
-  if (fromDrawer) {
-    await tx`
-      insert into cash_drawers (shop_id, business_date, status)
-      values (${ctx.shopId}::uuid, ${day}::date, 'open')
-      on conflict (shop_id, business_date) do nothing
-    `;
-  }
   return day;
 }
 
 export async function createExpense(
   ctx: ShopContext,
-  input: { category: string; description: string; amount: number; fromDrawer: boolean; day?: string },
+  input: { category: string; description: string; amount: number; day?: string },
 ) {
   ownerOnly(ctx);
   if (!Object.hasOwn(expenseCategories, input.category)) throw new ShopError("Elige el tipo de gasto.");
@@ -75,10 +67,10 @@ export async function createExpense(
   try {
     await withShop(ctx, async (tx) => {
       await requirePro(tx, ctx);
-      const day = await outflowDay(tx, ctx, input.day, input.fromDrawer);
+      const day = await outflowDay(tx, ctx, input.day);
       await tx`
-        insert into expenses (shop_id, business_date, category, description, amount, from_drawer, created_by_member_id)
-        values (${ctx.shopId}::uuid, ${day}::date, ${input.category}, ${description}, ${value}, ${input.fromDrawer}, ${ctx.memberId}::uuid)
+        insert into expenses (shop_id, business_date, category, description, amount, created_by_member_id)
+        values (${ctx.shopId}::uuid, ${day}::date, ${input.category}, ${description}, ${value}, ${ctx.memberId}::uuid)
       `;
     });
   } catch (error) {
@@ -88,7 +80,7 @@ export async function createExpense(
 
 export async function createAdvance(
   ctx: ShopContext,
-  input: { memberId: string; amount: number; note: string; fromDrawer: boolean },
+  input: { memberId: string; amount: number; note: string },
 ) {
   ownerOnly(ctx);
   if (!isUuid(input.memberId)) throw new ShopError("Elige el barbero.");
@@ -104,10 +96,10 @@ export async function createAdvance(
         for update
       `;
       if (!members.length) throw new ShopError("Ese barbero no existe.");
-      const day = await outflowDay(tx, ctx, undefined, input.fromDrawer);
+      const day = await outflowDay(tx, ctx, undefined);
       await tx`
-        insert into advances (shop_id, member_id, business_date, amount, note, from_drawer, created_by_member_id)
-        values (${ctx.shopId}::uuid, ${input.memberId}::uuid, ${day}::date, ${value}, ${note}, ${input.fromDrawer}, ${ctx.memberId}::uuid)
+        insert into advances (shop_id, member_id, business_date, amount, note, created_by_member_id)
+        values (${ctx.shopId}::uuid, ${input.memberId}::uuid, ${day}::date, ${value}, ${note}, ${ctx.memberId}::uuid)
       `;
     });
   } catch (error) {
@@ -115,7 +107,7 @@ export async function createAdvance(
   }
 }
 
-// Anular no borra: queda el registro con el motivo. Si salió de la gaveta y esa caja ya se cerró, no se puede.
+// Anular no borra: queda el registro con el motivo.
 export async function voidOutflow(ctx: ShopContext, kind: "expense" | "advance", id: string, reason: string) {
   ownerOnly(ctx);
   if (!isUuid(id)) throw new ShopError("Ese registro no existe.");
@@ -125,23 +117,15 @@ export async function voidOutflow(ctx: ShopContext, kind: "expense" | "advance",
     await withShop(ctx, async (tx) => {
       const rows =
         kind === "expense"
-          ? await tx<{ day: string; from_drawer: boolean; member_id: string | null }[]>`
-              select business_date::text as day, from_drawer, null::uuid as member_id from expenses
+          ? await tx<{ member_id: string | null }[]>`
+              select null::uuid as member_id from expenses
               where id = ${id}::uuid and shop_id = ${ctx.shopId}::uuid`
-          : await tx<{ day: string; from_drawer: boolean; member_id: string | null }[]>`
-              select business_date::text as day, from_drawer, member_id from advances
+          : await tx<{ member_id: string | null }[]>`
+              select member_id from advances
               where id = ${id}::uuid and shop_id = ${ctx.shopId}::uuid`;
       const row = rows[0];
       if (!row) throw new ShopError("Ese registro no existe.");
       if (row.member_id) await tx`select id from shop_members where id = ${row.member_id}::uuid for update`;
-      if (row.from_drawer) {
-        const drawer = await tx<{ status: string }[]>`
-          select status from cash_drawers
-          where shop_id = ${ctx.shopId}::uuid and business_date = ${row.day}::date
-          for update
-        `;
-        if (drawer[0]?.status === "closed") throw new ShopError("La caja de ese día ya se cerró; no se puede anular.");
-      }
       const already =
         kind === "expense"
           ? await tx`select 1 from expense_voids where expense_id = ${id}::uuid`
@@ -172,7 +156,6 @@ export type ExpenseRow = {
   category: ExpenseCategory;
   description: string;
   amount: number;
-  fromDrawer: boolean;
   voidReason: string | null;
 };
 
@@ -183,7 +166,6 @@ export type AdvanceRow = {
   note: string;
   amount: number;
   remaining: number;
-  fromDrawer: boolean;
   voidReason: string | null;
 };
 
@@ -194,7 +176,7 @@ export async function listOutflows(ctx: ShopContext) {
     const [proRow] = await tx<{ pro: boolean }[]>`select app_is_pro(${ctx.shopId}::uuid) as pro`;
     const expenses = await tx<ExpenseRow[]>`
       select e.id, e.business_date::text as day, e.category, e.description, e.amount,
-             e.from_drawer as "fromDrawer", v.reason as "voidReason"
+             v.reason as "voidReason"
       from expenses e
       left join expense_voids v on v.expense_id = e.id
       where e.shop_id = ${ctx.shopId}::uuid
@@ -203,7 +185,7 @@ export async function listOutflows(ctx: ShopContext) {
     `;
     const advances = await tx<AdvanceRow[]>`
       select a.id, a.business_date::text as day, m.display_name as "memberName", a.note, a.amount,
-             coalesce(l.remaining, 0) as remaining, a.from_drawer as "fromDrawer", v.reason as "voidReason"
+             coalesce(l.remaining, 0) as remaining, v.reason as "voidReason"
       from advances a
       join shop_members m on m.id = a.member_id
       left join live_advances l on l.id = a.id
