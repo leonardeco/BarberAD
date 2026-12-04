@@ -104,7 +104,7 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 | `SESSION_SECRET` | Secreto con el que se guarda la sesión. |
 | `APP_URL` | Dirección pública de la app, para armar el enlace de recuperación. |
 
-En local, sin `RESEND_API_KEY`, el enlace para recuperar la contraseña sale en la consola donde corre `npm run dev`.
+En local, sin correo configurado (`SMTP_USER` y `SMTP_PASSWORD`, o `RESEND_API_KEY`), el código para recuperar la contraseña sale en la consola donde corre `npm run dev`.
 
 ## Comandos
 
@@ -139,7 +139,7 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
    npm run db:migrate
    ```
    Crea el rol `barberad_app`, con el que entra la app y que no puede saltarse la seguridad por filas, y aplica las migraciones que falten.
-3. **Correo.** Crea una cuenta en [Resend](https://resend.com), verifica tu dominio y copia la clave de la API.
+3. **Correo.** Los códigos salen desde una cuenta de Gmail. En esa cuenta activa la verificación en dos pasos y crea una contraseña de aplicación en https://myaccount.google.com/apppasswords. Esa cuenta va en `SMTP_USER` y la contraseña de 16 letras en `SMTP_PASSWORD`. Gmail permite unos 500 correos al día. Si más adelante tienes dominio propio, puedes usar Resend en su lugar con `RESEND_API_KEY`.
 4. **Vercel.** Importa el repositorio y define las variables de abajo. La app usa la misma `DATABASE_ADMIN_URL` para saber a qué servidor ir, pero entra con `barberad_app`. Si usas el host con `-pooler` de Neon, se ajusta solo.
 
 | Variable | Para qué sirve |
@@ -149,11 +149,14 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
 | `DATABASE_URL` | Opcional: la cadena completa con la que entra la app, si prefieres darla tú. |
 | `SESSION_SECRET` | Obligatorio en producción: al menos 32 caracteres. Sácalo con `openssl rand -base64 48`. Con el de ejemplo, la app no arranca. |
 | `APP_URL` | La dirección pública, por ejemplo `https://barberad.co`. Arma los enlaces de reservas, de citas y de recuperación. |
-| `RESEND_API_KEY` | Clave de Resend para enviar el correo de recuperación. |
-| `MAIL_FROM` | Remitente, por ejemplo `BarberAD <hola@barberad.co>`, con un dominio verificado en Resend. |
+| `SMTP_USER` | Cuenta de Gmail que envía los códigos de recuperación. |
+| `SMTP_PASSWORD` | Contraseña de aplicación de esa cuenta (no la contraseña normal de Gmail). |
+| `SMTP_HOST`, `SMTP_PORT` | Opcionales. Por defecto `smtp.gmail.com` y `465`. |
+| `MAIL_FROM` | Opcional. Por defecto `BarberAD <SMTP_USER>`; Gmail solo deja enviar como esa misma cuenta. |
+| `RESEND_API_KEY` | Alternativa a Gmail: clave de Resend, con `MAIL_FROM` en un dominio verificado. Si están las dos, se usa Gmail. |
 | `PG_MAX` | Opcional: conexiones por instancia. Por defecto 3 con base remota. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Activan "Continuar con Google". Créalos en Google Cloud → Credenciales → ID de cliente OAuth (aplicación web), con la URI de redirección `<APP_URL>/auth/google/callback`. |
-| `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET` | Activan el pago del plan Pro. Salen del panel de Wompi → Desarrolladores. En ese mismo panel, la URL de eventos es `<APP_URL>/api/wompi`. |
+| `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET` | Activan el pago del plan Pro. Salen del panel de Wompi → Desarrolladores → Secretos para integración técnica: llave pública, secreto de integridad y secreto de eventos. En ese mismo panel, la URL de eventos es `<APP_URL>/api/wompi`. Prueba primero con las llaves de Sandbox (`pub_test_…`) y la tarjeta de prueba de Wompi; después cambia a las de Producción (`pub_prod_…`). El aviso de Wompi no llega a `localhost`: pruébalo en una URL pública, como la vista previa de Vercel. |
 | `ADMIN_EMAILS` | Correos de administrador, separados por coma. Van en `.env.local` y en Vercel, no en el código: el repositorio es público. |
 | `ADMIN_RECOVERY_EMAIL` | Correo donde llegan los códigos del administrador. |
 | `PLAN_PRO_PRICE` | Precio del plan Pro en pesos por mes. Por defecto 20000; los descuentos de 6 y 12 meses se calculan solos sobre ese valor. Los límites del plan Gratis están en `src/server/plans.ts` y en la migración 0009. |

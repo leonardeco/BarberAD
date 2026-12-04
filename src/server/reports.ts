@@ -140,7 +140,7 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
     for (const row of methods) byMethod[row.method] = row.total;
     for (const row of productMethods) byMethod[row.method] += row.total;
 
-    const barbers = await tx<(Omit<BarberLine, "shopShare">)[]>`
+    const barbers = await tx<(Omit<BarberLine, "shopShare"> & { productMargin: number })[]>`
       with range as (
         select d::date as day from generate_series(${from}::date, ${to}::date, interval '1 day') d
       ), sales as (
@@ -163,15 +163,23 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
       )
       select m.id as "memberId", m.display_name as name, (m.role = 'owner') as "isOwner",
              coalesce(s.cuts, 0) as cuts, coalesce(s.charged, 0) as charged,
-             case when m.role = 'owner' then 0 else coalesce(s.commission, 0) end as commission,
+             case when m.role = 'owner' then 0 else coalesce(s.commission, 0) + coalesce(p.commission, 0) end as commission,
+             coalesce(p.margin, 0) as "productMargin",
              coalesce(s.tips, 0) as tips,
              coalesce(b.minutes, 0) as "bookedMinutes",
              case when m.takes_appointments then coalesce(v.minutes, 0) else 0 end as "availableMinutes"
       from shop_members m
       left join sales s on s.member_id = m.id
+      left join (
+        -- Venta menos costo de los productos de cada uno; la comisión se resta aparte.
+        select member_id, sum(commission_amount)::int as commission, sum(total - qty::bigint * unit_cost)::int as margin
+        from live_product_sales
+        where shop_id = ${ctx.shopId}::uuid and business_date between ${from}::date and ${to}::date
+        group by member_id
+      ) p on p.member_id = m.id
       left join available v on v.member_id = m.id
       left join booked b on b.member_id = m.id
-      where m.shop_id = ${ctx.shopId}::uuid and (m.active or s.cuts is not null)
+      where m.shop_id = ${ctx.shopId}::uuid and (m.active or s.cuts is not null or p.member_id is not null)
       order by coalesce(s.charged, 0) desc, m.display_name
     `;
 
@@ -211,7 +219,7 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
       totals: toTotals(current[0], currentProducts[0]),
       previous: toTotals(previous[0], previousProducts[0]),
       byMethod,
-      byBarber: barbers.map((row) => ({ ...row, shopShare: row.charged - row.commission })),
+      byBarber: barbers.map(({ productMargin, ...row }) => ({ ...row, shopShare: row.charged - row.commission + productMargin })),
       byService,
       byProduct: [...byProduct],
       byDay: byDay.map((row) => ({ day: row.day, cuts: row.cuts, charged: row.charged, shopProfit: row.charged - row.team })),

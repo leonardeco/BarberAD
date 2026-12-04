@@ -101,6 +101,9 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     assert.equal(report.totals.productCommission, 5000);
     assert.equal(report.totals.shopProfit, 20000 - 10000 + 80000 - 48000 - 5000);
     assert.equal(report.byMethod.transfer, 30000);
+    const line = report.byBarber.find((b) => b.memberId === camilo.memberId)!;
+    assert.equal(line.commission, 10000 + 5000, "Reportes suma la comisión de productos");
+    assert.equal(report.byBarber.reduce((sum, b) => sum + b.shopShare, 0), report.totals.shopProfit);
     const panel = await reports.barberReport(camilo, camilo.memberId, day, day);
     assert.equal(panel.totals.commission, 10000 + 5000);
     assert.equal(panel.totals.productUnits, 3);

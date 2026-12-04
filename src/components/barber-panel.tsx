@@ -78,7 +78,7 @@ export function BarberPanel({ report, self }: { report: BarberReport; self: bool
           </p>
           <p className="mt-1 text-xs text-[#94A3B8]">No depende del período: es todo lo que falta por pagar.</p>
           {!self && owed.cuts + owed.products > 0 ? (
-            <Link className="mt-2 inline-flex min-h-10 items-center text-sm text-[#D97706]" href="/liquidar">
+            <Link className="mt-2 inline-flex min-h-12 items-center text-sm text-[#D97706]" href="/liquidar">
               Ir a liquidar
             </Link>
           ) : null}

@@ -19,7 +19,7 @@ export function PeriodPicker({
           <Link
             key={item.key}
             aria-current={period.key === item.key ? "page" : undefined}
-            className={`inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm ${
+            className={`inline-flex h-12 shrink-0 items-center rounded-full border px-4 text-sm ${
               period.key === item.key ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
             }`}
             href={`${basePath}?p=${item.key}`}
@@ -29,7 +29,7 @@ export function PeriodPicker({
         ))}
       </nav>
       <details className={`${cardClass} mb-6 px-4 py-1`} open={period.key === "rango"}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm text-[#D97706]">Elegir fechas</summary>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#D97706]">Elegir fechas</summary>
         <form action={basePath} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 pb-3">
           <input name="p" type="hidden" value="rango" />
           <label className="text-xs text-[#94A3B8]">

@@ -106,7 +106,7 @@ export function ProductSale({
               <button
                 key={item.id}
                 aria-pressed={memberId === item.id}
-                className={`h-11 cursor-pointer rounded-xl border px-4 text-sm ${
+                className={`h-12 cursor-pointer rounded-xl border px-4 text-sm ${
                   memberId === item.id ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
                 }`}
                 onClick={() => setMemberId(item.id)}

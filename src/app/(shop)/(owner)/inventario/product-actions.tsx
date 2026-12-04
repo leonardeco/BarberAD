@@ -83,7 +83,7 @@ function AdjustForm({ productId }: { productId: string }) {
           <button
             key={id}
             aria-pressed={kind === id}
-            className={`h-11 cursor-pointer rounded-xl border text-sm ${
+            className={`h-12 cursor-pointer rounded-xl border text-sm ${
               kind === id ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
             }`}
             onClick={() => setKind(id)}

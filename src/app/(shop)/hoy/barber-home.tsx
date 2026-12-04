@@ -50,7 +50,7 @@ export async function BarberHome({
         <section className="mb-6">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">Te faltan hoy</h2>
-            <Link className="text-sm text-[#D97706]" href="/agenda">
+            <Link className="inline-flex min-h-12 items-center text-sm text-[#D97706]" href="/agenda">
               Ver agenda
             </Link>
           </div>
@@ -65,7 +65,7 @@ export async function BarberHome({
                     {item.started ? " · en silla" : ""}
                   </span>
                 </span>
-                <Link className={`${buttonClass.replace("w-full", "w-auto")} h-10 shrink-0 px-4 text-sm`} href={`/cobrar?cita=${item.id}`}>
+                <Link className={`${buttonClass.replace("w-full", "w-auto")} shrink-0 px-4 text-sm`} href={`/cobrar?cita=${item.id}`}>
                   Cobrar
                 </Link>
               </li>

@@ -77,7 +77,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <section className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Cortes" value={totals.cuts} detail={<Change current={totals.cuts} label={compareLabel} previous={previous.cuts} />} />
         <Stat label="Cobrado" value={formatCop(totals.charged)} detail={`Ticket promedio ${formatCop(totals.averageTicket)}`} />
-        <Stat label="Comisiones del equipo" value={formatCop(totals.teamCommission)} detail="Lo que se le debe a los barberos" />
+        <Stat label="Comisiones del equipo" value={formatCop(totals.teamCommission + totals.productCommission)} detail="Servicios y productos" />
         <Stat label="Propinas" value={formatCop(totals.tips)} detail={totals.discounts ? `${totals.discounts} cobros con descuento` : "Sin descuentos"} />
       </section>
 
@@ -146,7 +146,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 </dl>
                 {line.tips ? <p className="mt-2 text-xs text-[#94A3B8]">Propinas {formatCop(line.tips)}</p> : null}
                 {line.isOwner ? null : (
-                  <Link className="mt-2 inline-flex min-h-10 items-center text-sm text-[#D97706]" href={`/reportes/barbero/${line.memberId}?p=${period.key}${period.key === "rango" ? `&${query}` : ""}`}>
+                  <Link className="mt-2 inline-flex min-h-12 items-center text-sm text-[#D97706]" href={`/reportes/barbero/${line.memberId}?p=${period.key}${period.key === "rango" ? `&${query}` : ""}`}>
                     Ver su panel
                   </Link>
                 )}
