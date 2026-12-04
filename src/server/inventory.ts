@@ -309,11 +309,14 @@ export async function insertSaleLines(
 
 // Anula las líneas vivas de una venta (o las de un cobro) y devuelve las unidades al inventario.
 export async function voidSaleLines(tx: ShopTx, ctx: ShopContext, where: { checkoutId?: string; saleKey?: string }, reason: string) {
+  // Sin un cobro o una venta concretos no se anula nada.
+  if (!where.checkoutId && !where.saleKey) return 0;
   const lines = await tx<{ id: string; product_id: string; qty: number }[]>`
     select id, product_id, qty from live_product_sales
     where shop_id = ${ctx.shopId}::uuid
       and (${where.checkoutId ?? null}::uuid is null or checkout_id = ${where.checkoutId ?? null}::uuid)
-      and (${where.saleKey ?? null}::uuid is null or sale_key = ${where.saleKey ?? null}::uuid)
+      and (${where.saleKey ?? null}::uuid is null or (sale_key = ${where.saleKey ?? null}::uuid and checkout_id is null))
+    order by product_id
   `;
   if (lines.length === 0) return 0;
   const paid = await tx`select 1 from payout_product_items where sale_id = any(${tx.array(lines.map((l) => l.id))}::uuid[])`;

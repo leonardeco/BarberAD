@@ -181,8 +181,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               {totals.productUnits === 1 ? "1 unidad" : `${totals.productUnits} unidades`} · ganancia es venta menos costo y comisión.
             </p>
             <ul className="mt-3 flex flex-col gap-2">
-              {report.byProduct.map((row) => (
-                <li key={row.name} className={`${cardClass} flex items-center justify-between gap-3 px-4 py-3 text-sm`}>
+              {report.byProduct.map((row, index) => (
+                <li key={`${row.name}-${index}`} className={`${cardClass} flex items-center justify-between gap-3 px-4 py-3 text-sm`}>
                   <span className="min-w-0">
                     <span className="block truncate">{row.name}</span>
                     <span className="text-[#94A3B8]">

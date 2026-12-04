@@ -37,6 +37,7 @@ export function CheckoutForm({
 }) {
   const [productsOnly, setProductsOnly] = useState(false);
   const [cart, setCart] = useState<Cart>({});
+  const [productsOpen, setProductsOpen] = useState(false);
   const [memberId, setMemberId] = useState(selfId ?? "");
   const router = useRouter();
   const [clientKey, setClientKey] = useState(() => crypto.randomUUID());
@@ -289,7 +290,7 @@ export function CheckoutForm({
             </div>
           ) : null}
           {products.length > 0 ? (
-            <details className="group" open={productsTotal > 0}>
+            <details className="group" onToggle={(event) => setProductsOpen(event.currentTarget.open)} open={productsOpen}>
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-[#D97706]">
                 <span>
                   <ShoppingBag aria-hidden="true" className="mr-2 inline" size={16} />

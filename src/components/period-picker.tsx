@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonClass, cardClass, inputClass } from "./ui";
+import { Notice, buttonClass, cardClass, inputClass } from "./ui";
 import { periodLabels, type PeriodKey } from "@/server/periods";
 
 // Filtro de período: Hoy, Ayer, Esta semana, Este mes, Mes pasado o un rango de fechas.
@@ -9,7 +9,7 @@ export function PeriodPicker({
   today,
 }: {
   basePath: string;
-  period: { key: PeriodKey; from: string; to: string };
+  period: { key: PeriodKey; from: string; to: string; error?: string };
   today: string;
 }) {
   return (
@@ -28,9 +28,14 @@ export function PeriodPicker({
           </Link>
         ))}
       </nav>
-      <details className={`${cardClass} mb-6 px-4 py-1`} open={period.key === "rango"}>
+      {period.error ? (
+        <div className="mb-4">
+          <Notice tone="error">{period.error} Se muestra el día de hoy.</Notice>
+        </div>
+      ) : null}
+      <details className={`${cardClass} mb-6 px-4 py-1`} open={period.key === "rango" || Boolean(period.error)}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#D97706]">Elegir fechas</summary>
-        <form action={basePath} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 pb-3">
+        <form action={basePath} key={`${period.from}-${period.to}`} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 pb-3">
           <input name="p" type="hidden" value="rango" />
           <label className="text-xs text-[#94A3B8]">
             Desde

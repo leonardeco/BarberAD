@@ -101,7 +101,7 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
     const productQuery = (a: string, b: string) => tx<ProductTotalsRow[]>`
       select coalesce(sum(p.qty), 0)::int as units,
              coalesce(sum(p.total), 0)::int as sales,
-             coalesce(sum(p.qty * p.unit_cost), 0)::int as cost,
+             coalesce(sum(p.qty::bigint * p.unit_cost), 0)::int as cost,
              coalesce(sum(p.commission_amount) filter (where m.role = 'barber'), 0)::int as team
       from live_product_sales p
       join shop_members m on m.id = p.member_id
@@ -120,14 +120,14 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
       group by payment_method
     `;
     const byProduct = await tx<Report["byProduct"]>`
-      select p.product_name as name, sum(p.qty)::int as units, sum(p.total)::int as sales,
-             (sum(p.total) - sum(p.qty * p.unit_cost)
+      select max(p.product_name) as name, sum(p.qty)::int as units, sum(p.total)::int as sales,
+             (sum(p.total) - sum(p.qty::bigint * p.unit_cost)
                - coalesce(sum(p.commission_amount) filter (where m.role = 'barber'), 0))::int as margin
       from live_product_sales p
       join shop_members m on m.id = p.member_id
       where p.shop_id = ${ctx.shopId}::uuid and p.business_date between ${from}::date and ${to}::date
-      group by p.product_name
-      order by sum(p.total) desc, p.product_name
+      group by p.product_id
+      order by sum(p.total) desc, max(p.product_name)
     `;
 
     const methods = await tx<{ method: "cash" | "transfer" | "card"; total: number }[]>`

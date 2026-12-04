@@ -424,8 +424,15 @@ export async function sellProducts(
   });
   try {
     return await withShop(ctx, async (tx) => {
+      // La clave de un cobro o de una venta anulada no sirve para otra venta.
+      const [used] = await tx<{ taken: boolean }[]>`
+        select exists (select 1 from checkouts where shop_id = ${ctx.shopId}::uuid and client_key = ${input.clientKey}::uuid) as taken
+      `;
+      if (used.taken) throw new ShopError("No se pudo confirmar la venta. Vuelve a empezarla.");
       const saved = await savedLines(tx, ctx, input.clientKey);
       if (saved.length) return summary(saved);
+      const before = await tx`select 1 from product_sales where shop_id = ${ctx.shopId}::uuid and sale_key = ${input.clientKey}::uuid limit 1`;
+      if (before.length) throw new ShopError("Esa venta se anuló. Vuelve a empezarla.");
       const [member] = await tx<{ id: string }[]>`
         select id from shop_members where id = ${memberId}::uuid and shop_id = ${ctx.shopId}::uuid and active
       `;

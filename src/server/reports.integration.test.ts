@@ -97,6 +97,7 @@ test("períodos del reporte", async () => {
   assert.deepEqual(resolvePeriod(today, { p: "mes" }), { key: "mes", from: "2026-11-01", to: today });
   assert.deepEqual(resolvePeriod(today, { p: "mes-pasado" }), { key: "mes-pasado", from: "2026-10-01", to: "2026-10-31" });
   assert.deepEqual(resolvePeriod(today, { p: "ayer" }), { key: "ayer", from: "2026-11-19", to: "2026-11-19" });
-  assert.deepEqual(resolvePeriod(today, { p: "rango", desde: "2026-11-10", hasta: "2026-11-05" }), { key: "hoy", from: today, to: today });
+  assert.deepEqual(resolvePeriod(today, { p: "rango", desde: "2026-11-10", hasta: "2026-11-05" }), { key: "hoy", from: today, to: today, error: "La fecha inicial va antes que la final." });
+  assert.match(resolvePeriod(today, { p: "rango", desde: "2024-01-01", hasta: today }).error!, /un año/);
   assert.deepEqual(resolvePeriod("2026-03-01", { p: "mes-pasado" }), { key: "mes-pasado", from: "2026-02-01", to: "2026-02-28" });
 });

@@ -101,6 +101,8 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     assert.equal(report.totals.productCommission, 5000);
     assert.equal(report.totals.shopProfit, 20000 - 10000 + 80000 - 48000 - 5000);
     assert.equal(report.byMethod.transfer, 30000);
+    assert.equal(report.byMethod.cash, 20000 + 50000);
+    assert.deepEqual(report.byProduct.map((p) => [p.name, p.units, p.margin]), [["Cera mate", 2, 50000 - 30000 - 5000], ["Aceite de barba", 1, 12000]]);
     const line = report.byBarber.find((b) => b.memberId === camilo.memberId)!;
     assert.equal(line.commission, 10000 + 5000, "Reportes suma la comisión de productos");
     assert.equal(report.byBarber.reduce((sum, b) => sum + b.shopShare, 0), report.totals.shopProfit);
@@ -108,6 +110,7 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     assert.equal(panel.totals.commission, 10000 + 5000);
     assert.equal(panel.totals.productUnits, 3);
     assert.equal(panel.owed.commission, 15000);
+    assert.equal(panel.byDay[0].commission, 15000);
 
     // Anular el corte anula sus productos y devuelve las unidades. La venta suelta se anula aparte.
     await assert.rejects(() => shop.voidProductSale(owner, cutKey, "x"), /anula el cobro del corte/);
@@ -129,6 +132,16 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     await assert.rejects(() => shop.voidProductSale(owner, paidSale.saleKey, "x"), /ya se le pagó/);
     await assert.rejects(() => reports.payBarber(owner, camilo.memberId), /nada pendiente/);
 
+    const charge2 = () =>
+      shop.completeCheckout(camilo, { serviceId: service.id, amount: 20000, reason: "", tip: 0, paymentMethod: "cash", clientKey: crypto.randomUUID() });
+    // Cerrar la caja suma los productos en efectivo; la liquidación mezcla cortes y productos.
+    await charge2();
+    const mixed = (await reports.pendingPayouts(owner)).find((p) => p.memberId === camilo.memberId)!;
+    assert.deepEqual({ cuts: mixed.cuts, commission: mixed.commission }, { cuts: 1, commission: 10000 });
+
+    const expected = (await shop.listToday(owner)).expectedCash;
+    assert.equal(expected, 20000 + 25000);
+
     // Dos ventas al mismo tiempo de la última unidad: solo una pasa.
     const lastId = (await inventory.createProduct(owner, { ...wax, name: "Polvo", stock: 1, commissionPercent: null }))!;
     const race = await Promise.allSettled(
@@ -138,6 +151,12 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     );
     assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
     assert.equal(await stockOf(lastId), 0);
+
+    // La clave de un cobro no sirve para una venta suelta.
+    await assert.rejects(
+      () => shop.sellProducts(camilo, { items: [{ productId: waxId, qty: 1 }], paymentMethod: "cash", clientKey: cutKey }),
+      /Vuelve a empezarla/,
+    );
 
     // Pro vencido: los productos se quedan, pero no se venden ni se editan.
     await admin`update shops set plan_until = now() - interval '1 day' where id = ${owner.shopId}::uuid`;
@@ -149,11 +168,15 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     );
     await assert.rejects(() => inventory.moveStock(owner, waxId, { kind: "entrada", qty: 1, reason: "" }), /plan Pro/);
 
+    assert.equal(await inventory.lowStockCount(owner), 0, "sin Pro no avisa");
+
     // Eliminar saca el producto pero conserva sus ventas; los movimientos no se borran.
     await inventory.deleteProduct(owner, oilId);
     assert.equal((await inventory.listProducts(owner)).length, 2);
     await assert.rejects(() => admin`delete from stock_movements`);
     await assert.rejects(() => admin`update product_sales set total = 0`);
+    const closed = await shop.closeDrawer(owner, 0);
+    assert.equal(closed.expectedCash, (await shop.listToday(owner)).expectedCash);
   } finally {
     await admin.end();
   }
