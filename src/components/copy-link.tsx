@@ -25,7 +25,8 @@ export function CopyLink({ url }: { url: string }) {
           {copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}
           {copied ? "Copiado" : "Copiar"}
         </button>
-        <a className={quietButtonClass} href={url} rel="noreferrer" target="_blank">
+        {/* En la misma pestaña, para poder volver desde el celular. */}
+        <a className={quietButtonClass} href={new URL(url).pathname}>
           <ExternalLink aria-hidden="true" size={16} /> Ver
         </a>
       </div>

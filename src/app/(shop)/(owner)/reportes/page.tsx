@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download, TrendingDown, TrendingUp } from "lucide-react";
-import { PageTitle, Stat, buttonClass, cardClass, inputClass, quietButtonClass } from "@/components/ui";
+import { PeriodPicker } from "@/components/period-picker";
+import { PageTitle, Stat, cardClass, quietButtonClass } from "@/components/ui";
 import { dayLabel, shopToday } from "@/server/agenda";
 import { formatCop } from "@/server/money";
-import { periodLabels, resolvePeriod } from "@/server/periods";
+import { resolvePeriod } from "@/server/periods";
 import { shopReport } from "@/server/reports";
 import { getShopContext } from "@/server/session";
 
@@ -56,37 +57,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <nav aria-label="Período" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {periodLabels.map((item) => (
-          <Link
-            key={item.key}
-            aria-current={period.key === item.key ? "page" : undefined}
-            className={`inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm ${
-              period.key === item.key ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
-            }`}
-            href={`/reportes?p=${item.key}`}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <details className={`${cardClass} mb-6 px-4 py-1`} open={period.key === "rango"}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm text-[#D97706]">Elegir fechas</summary>
-        <form className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 pb-3">
-          <input name="p" type="hidden" value="rango" />
-          <label className="text-xs text-[#94A3B8]">
-            Desde
-            <input className={`${inputClass} mt-1 px-2`} defaultValue={period.from} max={today} name="desde" type="date" />
-          </label>
-          <label className="text-xs text-[#94A3B8]">
-            Hasta
-            <input className={`${inputClass} mt-1 px-2`} defaultValue={period.to} max={today} name="hasta" type="date" />
-          </label>
-          <button className={`${buttonClass} w-auto px-4`} type="submit">
-            Ver
-          </button>
-        </form>
-      </details>
+      <PeriodPicker basePath="/reportes" period={period} today={today} />
 
       <section className={`${cardClass} relative overflow-hidden p-5`}>
         <p className="text-sm text-[#CBD5E1]">Le queda a la barbería</p>
@@ -95,7 +66,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <Change current={totals.shopProfit} label={compareLabel} previous={previous.shopProfit} />
         </p>
         <p className="mt-3 text-sm text-[#94A3B8]">
-          Cobrado {formatCop(totals.charged)} − comisiones del equipo {formatCop(totals.teamCommission)}. Las propinas son de los barberos y no entran aquí.
+          Cobrado {formatCop(totals.charged)} − comisiones del equipo {formatCop(totals.teamCommission)}
+          {totals.productSales
+            ? ` + productos ${formatCop(totals.productSales)} − su costo ${formatCop(totals.productCost)}${totals.productCommission ? ` − su comisión ${formatCop(totals.productCommission)}` : ""}`
+            : ""}
+          . Las propinas son de los barberos y no entran aquí.
         </p>
       </section>
 
@@ -170,6 +145,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   </div>
                 </dl>
                 {line.tips ? <p className="mt-2 text-xs text-[#94A3B8]">Propinas {formatCop(line.tips)}</p> : null}
+                {line.isOwner ? null : (
+                  <Link className="mt-2 inline-flex min-h-10 items-center text-sm text-[#D97706]" href={`/reportes/barbero/${line.memberId}?p=${period.key}${period.key === "rango" ? `&${query}` : ""}`}>
+                    Ver su panel
+                  </Link>
+                )}
               </li>
             );
           })}
@@ -194,6 +174,30 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </ul>
           )}
         </section>
+        {report.byProduct.length > 0 ? (
+          <section>
+            <h2 className="text-lg font-semibold">Productos</h2>
+            <p className="text-sm text-[#94A3B8]">
+              {totals.productUnits === 1 ? "1 unidad" : `${totals.productUnits} unidades`} · ganancia es venta menos costo y comisión.
+            </p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {report.byProduct.map((row) => (
+                <li key={row.name} className={`${cardClass} flex items-center justify-between gap-3 px-4 py-3 text-sm`}>
+                  <span className="min-w-0">
+                    <span className="block truncate">{row.name}</span>
+                    <span className="text-[#94A3B8]">
+                      {row.units} · vendido {formatCop(row.sales)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-xs text-[#94A3B8]">Ganancia</span>
+                    <span className="font-semibold tabular-nums text-[#FBBF24]">{formatCop(row.margin)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <section>
           <h2 className="text-lg font-semibold">Citas</h2>
           <dl className="mt-3 grid grid-cols-2 gap-2">

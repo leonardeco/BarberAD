@@ -34,8 +34,9 @@ export function NewAppointment({
             <input className={inputClass} name="time" required step={300} type="time" />
           </Field>
         </div>
-        <Field label="Servicio">
-          <select className={inputClass} name="serviceId" required>
+        <Field label="Servicio (opcional)">
+          <select className={inputClass} name="serviceId">
+            <option value="">Sin definir · 30 min</option>
             {services.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name} · {item.durationMin} min
@@ -57,11 +58,11 @@ export function NewAppointment({
           <input name="memberId" type="hidden" value={members[0]?.id ?? ""} />
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Cliente">
-            <input className={inputClass} maxLength={80} name="clientName" required />
+          <Field label="Cliente (opcional)">
+            <input className={inputClass} maxLength={80} name="clientName" />
           </Field>
-          <Field label="WhatsApp">
-            <input className={inputClass} inputMode="tel" maxLength={20} name="phone" placeholder="300 123 4567" required />
+          <Field label="WhatsApp (opcional)" hint="Sin número no hay avisos.">
+            <input className={inputClass} inputMode="tel" maxLength={20} name="phone" placeholder="300 123 4567" />
           </Field>
         </div>
         {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}

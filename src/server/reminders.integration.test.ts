@@ -45,7 +45,8 @@ test("avisos por WhatsApp y cancelación por el cliente", async () => {
   }
 
   const queue = await rem.reminderQueue(owner);
-  assert.deepEqual(queue.tomorrow.map((i) => i.clientName), soonDay === tomorrow ? ["Luis Pérez", "Pedro"] : ["Luis Pérez"]);
+  // Entre las 11 p. m. y la medianoche la cita "pronto" cae mañana y el orden depende de la hora: se compara sin orden.
+  assert.deepEqual(queue.tomorrow.map((i) => i.clientName).sort(), soonDay === tomorrow ? ["Luis Pérez", "Pedro"] : ["Luis Pérez"]);
   assert.deepEqual(queue.soon.map((i) => i.clientName), ["Pedro"]);
   assert.deepEqual(queue.thanks.map((i) => i.clientName).sort(), ["Marta", "Sofía"]);
   assert.deepEqual(queue.comeback.map((i) => i.clientName), ["Marta"]);

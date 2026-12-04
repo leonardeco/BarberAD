@@ -8,9 +8,11 @@ import { EmptyState, PageTitle, Stat, buttonClass, cardClass } from "@/component
 import { formatCop } from "@/server/money";
 import { getShopContext } from "@/server/session";
 import { guideStatus, listToday } from "@/server/shop";
-import { dayAgenda, timeLabel } from "@/server/agenda";
+import { dayAgenda, shopToday, timeLabel } from "@/server/agenda";
+import { BarberHome } from "./barber-home";
 import { pendingReminderCount } from "@/server/reminders";
-import { BellRing } from "lucide-react";
+import { BellRing, PackageOpen, ShoppingBag } from "lucide-react";
+import { lowStockCount } from "@/server/inventory";
 
 export const metadata = { title: "Hoy" };
 
@@ -29,11 +31,15 @@ function longDay(day: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export default async function TodayPage() {
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ p?: string; desde?: string; hasta?: string }> }) {
   const ctx = await getShopContext();
   if (!ctx) redirect("/salir");
+  // El barbero ve su panel con filtro de período; el dueño, el día de toda la barbería.
+  if (ctx.role !== "owner") {
+    return <BarberHome ctx={ctx} params={await searchParams} today={await shopToday(ctx)} />;
+  }
   const [today, guide] = await Promise.all([listToday(ctx), guideStatus(ctx)]);
-  const [agenda, reminders] = await Promise.all([dayAgenda(ctx, today.day), pendingReminderCount(ctx)]);
+  const [agenda, reminders, lowStock] = await Promise.all([dayAgenda(ctx, today.day), pendingReminderCount(ctx), lowStockCount(ctx)]);
   const pending = agenda.appointments.filter((item) => item.status === "booked");
   const attended = agenda.appointments.filter((item) => item.status === "done").length;
   const noShows = agenda.appointments.filter((item) => item.status === "no_show").length;
@@ -66,6 +72,16 @@ export default async function TodayPage() {
             {reminders === 1 ? "Tienes 1 aviso por WhatsApp por enviar" : `Tienes ${reminders} avisos por WhatsApp por enviar`}
           </span>
           <span className="text-sm font-semibold text-[#4ADE80]">Ver</span>
+        </Link>
+      ) : null}
+
+      {lowStock > 0 ? (
+        <Link className={`${cardClass} mb-4 flex min-h-14 items-center gap-3 border-[#D97706]/40 px-4`} href="/inventario">
+          <PackageOpen aria-hidden="true" className="text-[#FBBF24]" size={20} />
+          <span className="flex-1 text-sm">
+            {lowStock === 1 ? "1 producto está por acabarse" : `${lowStock} productos están por acabarse`}
+          </span>
+          <span className="text-sm font-semibold text-[#FBBF24]">Ver</span>
         </Link>
       ) : null}
 
@@ -116,6 +132,13 @@ export default async function TodayPage() {
               value={today.discounts}
               detail={today.discounts ? "Revisa el motivo abajo" : "Ninguno hoy"}
             />
+            {today.sales.length > 0 ? (
+              <Stat
+                label="Productos"
+                value={formatCop(today.productSales)}
+                detail={today.productCommission ? `Comisión ${formatCop(today.productCommission)}` : "Sin comisión"}
+              />
+            ) : null}
           </>
         ) : (
           <>
@@ -235,6 +258,36 @@ export default async function TodayPage() {
           </ul>
         )}
       </section>
+
+      {today.sales.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold">Productos vendidos hoy</h2>
+          <ul className="mt-3 flex flex-col gap-2">
+            {today.sales.map((sale) => {
+              const Icon = methods[sale.paymentMethod].icon;
+              return (
+                <li key={sale.saleKey} className={`${cardClass} flex items-start gap-3 p-4`}>
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#CBD5E1]">
+                    <ShoppingBag aria-hidden="true" size={18} strokeWidth={1.75} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="truncate font-medium">{sale.lines.map((line) => `${line.qty} × ${line.productName}`).join(", ")}</p>
+                      <p className="font-semibold tabular-nums">{formatCop(sale.total)}</p>
+                    </div>
+                    <p className="flex items-center gap-1.5 text-sm text-[#CBD5E1]">
+                      {sale.time} · {sale.sellerName} · <Icon aria-hidden="true" size={14} /> {methods[sale.paymentMethod].label}
+                      {sale.checkoutId ? " · con un corte" : ""}
+                    </p>
+                    {sale.commission ? <p className="mt-1 text-xs text-[#94A3B8]">Comisión {formatCop(sale.commission)}</p> : null}
+                    {!sale.checkoutId && today.drawerStatus === "open" ? <VoidForm saleKey={sale.saleKey} /> : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       {today.voided.length > 0 ? (
         <section className="mt-8">

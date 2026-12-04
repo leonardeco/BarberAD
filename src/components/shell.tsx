@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Crown, ShieldCheck, BarChart3, BellRing, CalendarClock, HandCoins, CalendarDays, Clock, Contact, LogOut, Menu, Plus, Scissors, Users, Wallet } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft, Package, Crown, ShieldCheck, BarChart3, BellRing, CalendarClock, HandCoins, CalendarDays, Clock, Contact, LogOut, Menu, Plus, Scissors, Users, Wallet } from "lucide-react";
 import { endSessionAction } from "@/app/session-action";
 import { Logo, LogoMark } from "./logo";
 
@@ -18,6 +18,7 @@ const links: NavLink[] = [
   { href: "/reportes", label: "Reportes", icon: BarChart3, ownerOnly: true, mobile: "none" },
   { href: "/liquidar", label: "Liquidar", icon: HandCoins, ownerOnly: true, mobile: "none" },
   { href: "/servicios", label: "Servicios", icon: Scissors, ownerOnly: true, mobile: "none" },
+  { href: "/inventario", label: "Inventario", icon: Package, ownerOnly: true, mobile: "none" },
   { href: "/equipo", label: "Equipo", icon: Users, ownerOnly: true, mobile: "none" },
   { href: "/horarios", label: "Horarios", icon: Clock, ownerOnly: true, mobile: "none" },
   { href: "/plan", label: "Plan", icon: Crown, ownerOnly: true, mobile: "none" },
@@ -49,10 +50,21 @@ export function Shell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const items = links.filter((item) => (role === "owner" || !item.ownerOnly) && item.href !== "/mas");
+  const router = useRouter();
+  // Para el barbero, "Hoy" es su panel con filtro de día, semana y mes.
+  const rename = (item: NavLink) => (role === "barber" && item.href === "/hoy" ? { ...item, label: "Mi panel" } : item);
+  const items = links.filter((item) => (role === "owner" || !item.ownerOnly) && item.href !== "/mas").map(rename);
   if (admin) items.push({ href: "/admin", label: "Administrador", icon: ShieldCheck, ownerOnly: false, mobile: "none" });
-  const mobileItems = links.filter((item) => item.mobile === "both" || item.mobile === role);
+  const mobileItems = links.filter((item) => item.mobile === "both" || item.mobile === role).map(rename);
   const roleLabel = role === "owner" ? "Dueño" : "Barbero";
+  // Las pantallas de la barra de abajo no necesitan "Atrás"; las demás sí.
+  const showBack = !mobileItems.some((item) => item.href === pathname);
+
+  // Instalada en el celular, la app no tiene la flecha del navegador.
+  function goBack() {
+    if (window.history.length > 1) router.back();
+    else router.push(role === "owner" ? "/mas" : "/hoy");
+  }
 
   return (
     <div className="min-h-dvh lg:pl-64">
@@ -97,7 +109,18 @@ export function Shell({
       <header className="sticky top-0 z-10 border-b border-white/5 bg-[#0F172A]/90 backdrop-blur lg:hidden">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <LogoMark size={32} />
+            {showBack ? (
+              <button
+                aria-label="Atrás"
+                className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#F8FAFC] hover:border-white/25"
+                onClick={goBack}
+                type="button"
+              >
+                <ArrowLeft aria-hidden="true" size={22} />
+              </button>
+            ) : (
+              <LogoMark size={32} />
+            )}
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{shopName}</p>
               <p className="truncate text-xs text-[#94A3B8]">{personName}</p>

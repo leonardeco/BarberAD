@@ -139,6 +139,7 @@ export type AgendaAppointment = {
   id: string;
   memberId: string;
   memberName: string;
+  serviceId: string | null;
   serviceName: string;
   listPrice: number;
   clientName: string;
@@ -174,15 +175,16 @@ export async function dayAgenda(ctx: ShopContext, day: string) {
     }
     const appointments = await tx<(Omit<AgendaAppointment, "startsAt" | "endsAt"> & { startsAt: Date; endsAt: Date })[]>`
       select a.id, a.member_id as "memberId", m.display_name as "memberName",
-             a.service_name as "serviceName", a.list_price as "listPrice",
-             c.name as "clientName", c.phone as "clientPhone",
+             a.service_id as "serviceId", a.service_name as "serviceName", a.list_price as "listPrice",
+             coalesce(c.name, nullif(a.client_name, ''), 'Sin nombre') as "clientName",
+             coalesce(c.phone, '') as "clientPhone",
              a.starts_at as "startsAt", a.ends_at as "endsAt", a.status, a.source,
              (a.confirmed_at is not null) as confirmed, (a.started_at is not null) as started,
              a.cancelled_by_client as "cancelledByClient",
              k.charged + k.tip as charged
       from appointments a
       join shop_members m on m.id = a.member_id
-      join clients c on c.id = a.client_id
+      left join clients c on c.id = a.client_id
       left join live_checkouts k on k.appointment_id = a.id
       join shops s on s.id = a.shop_id
       where a.shop_id = ${ctx.shopId}::uuid
@@ -205,40 +207,56 @@ export async function dayAgenda(ctx: ShopContext, day: string) {
   });
 }
 
+// Lo que dura una cita a la que todavía no se le eligió servicio.
+const OPEN_SERVICE = { name: "Servicio por definir", duration_min: 30, list_price: 0 };
+
+// Solo el día, la hora y el barbero son obligatorios.
 export async function createStaffAppointment(
   ctx: ShopContext,
   input: { memberId: string; serviceId: string; day: string; time: string; clientName: string; phone: string },
 ) {
-  if (!isUuid(input.memberId) || !isUuid(input.serviceId)) throw new ShopError("Elige barbero y servicio.");
+  if (!isUuid(input.memberId)) throw new ShopError("Elige el barbero.");
+  const serviceId = input.serviceId || null;
+  if (serviceId && !isUuid(serviceId)) throw new ShopError("Ese servicio no está disponible.");
   if (ctx.role !== "owner" && input.memberId !== ctx.memberId) {
     throw new ShopError("Solo puedes agendar citas en tu propia agenda.");
   }
   if (!isDay(input.day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) throw new ShopError("Elige el día y la hora.");
-  const clientName = cleanName(input.clientName, "el nombre del cliente");
-  const phone = cleanPhone(input.phone);
+  const clientName = input.clientName.trim() ? cleanName(input.clientName, "el nombre del cliente") : "";
+  const phone = input.phone.trim() ? cleanPhone(input.phone) : "";
   try {
     await withShop(ctx, async (tx) => {
-      const services = await tx<{ name: string; duration_min: number; list_price: number }[]>`
-        select name, duration_min, list_price from services
-        where id = ${input.serviceId}::uuid and shop_id = ${ctx.shopId}::uuid and active
-      `;
-      const service = services[0];
-      if (!service) throw new ShopError("Ese servicio no está disponible.");
+      let service = OPEN_SERVICE;
+      if (serviceId) {
+        const services = await tx<(typeof OPEN_SERVICE)[]>`
+          select name, duration_min, list_price from services
+          where id = ${serviceId}::uuid and shop_id = ${ctx.shopId}::uuid and active
+        `;
+        if (!services[0]) throw new ShopError("Ese servicio no está disponible.");
+        service = services[0];
+      }
       const members = await tx<{ id: string }[]>`
         select id from shop_members
         where id = ${input.memberId}::uuid and shop_id = ${ctx.shopId}::uuid and active and takes_appointments
       `;
       if (!members[0]) throw new ShopError("Ese barbero no recibe citas.");
-      const clients = await tx<{ id: string }[]>`
-        insert into clients (shop_id, name, phone)
-        values (${ctx.shopId}::uuid, ${clientName}, ${phone})
-        on conflict (shop_id, phone) do update set name = excluded.name
-        returning id
-      `;
+      let clientId: string | null = null;
+      if (phone) {
+        // Sin nombre no se pisa el que ya tuviera ese número.
+        const clients = await tx<{ id: string }[]>`
+          insert into clients (shop_id, name, phone)
+          values (${ctx.shopId}::uuid, ${clientName || "Cliente"}, ${phone})
+          on conflict (shop_id, phone) do update
+          set name = case when ${clientName} = '' then clients.name else excluded.name end
+          returning id
+        `;
+        clientId = clients[0].id;
+      }
       await tx`
-        insert into appointments (shop_id, member_id, service_id, client_id, service_name, list_price, starts_at, ends_at, source)
-        select ${ctx.shopId}::uuid, ${input.memberId}::uuid, ${input.serviceId}::uuid, ${clients[0].id}::uuid,
-               ${service.name}, ${service.list_price}, start_at, start_at + make_interval(mins => ${service.duration_min}::int), 'staff'
+        insert into appointments (shop_id, member_id, service_id, client_id, client_name, service_name, list_price, starts_at, ends_at, source)
+        select ${ctx.shopId}::uuid, ${input.memberId}::uuid, ${serviceId}::uuid, ${clientId}::uuid,
+               ${clientId ? "" : clientName}, ${service.name}, ${service.list_price}, start_at,
+               start_at + make_interval(mins => ${service.duration_min}::int), 'staff'
         from (
           select ((${input.day}::date + ${input.time}::time) at time zone s.timezone) as start_at
           from shops s where s.id = ${ctx.shopId}::uuid
@@ -298,7 +316,7 @@ export type CheckoutAppointment = {
   id: string;
   clientName: string;
   memberName: string;
-  serviceId: string;
+  serviceId: string | null;
   serviceName: string;
   listPrice: number;
   durationMin: number;
@@ -308,12 +326,13 @@ export type CheckoutAppointment = {
 export async function appointmentForCheckout(ctx: ShopContext, appointmentId: string) {
   if (!isUuid(appointmentId)) return null;
   const rows = await withShop(ctx, (tx) => tx<(Omit<CheckoutAppointment, "time"> & { startsAt: Date })[]>`
-    select a.id, c.name as "clientName", m.display_name as "memberName", a.service_id as "serviceId",
+    select a.id, coalesce(c.name, nullif(a.client_name, ''), 'Sin nombre') as "clientName",
+           m.display_name as "memberName", a.service_id as "serviceId",
            a.service_name as "serviceName", a.list_price as "listPrice",
            (extract(epoch from a.ends_at - a.starts_at) / 60)::int as "durationMin",
            a.starts_at as "startsAt"
     from appointments a
-    join clients c on c.id = a.client_id
+    left join clients c on c.id = a.client_id
     join shop_members m on m.id = a.member_id
     where a.id = ${appointmentId}::uuid and a.shop_id = ${ctx.shopId}::uuid and a.status = 'booked'
   `);

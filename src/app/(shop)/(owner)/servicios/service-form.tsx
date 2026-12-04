@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { createServiceAction, updateServiceAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
 
-type Service = { id: string; name: string; durationMin: number; listPrice: number; commissionPercent: number | null };
+export type Service = { id: string; name: string; durationMin: number; listPrice: number; commissionPercent: number | null };
 
 export function ServiceForm({ service }: { service?: Service }) {
   const [state, action, pending] = useActionState(service ? updateServiceAction : createServiceAction, null);

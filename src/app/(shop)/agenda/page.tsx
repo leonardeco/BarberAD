@@ -37,7 +37,8 @@ function whatsapp(item: AgendaAppointment, shopName: string, timezone: string) {
     hour: "numeric",
     minute: "2-digit",
   });
-  const text = `Hola ${firstName}, te esperamos en ${shopName} el ${when} para ${item.serviceName}. ¿Nos confirmas?`;
+  const what = item.serviceId ? ` para ${item.serviceName}` : "";
+  const text = `Hola ${firstName}, te esperamos en ${shopName} el ${when}${what}. ¿Nos confirmas?`;
   return `https://wa.me/${item.clientPhone}?text=${encodeURIComponent(text)}`;
 }
 
@@ -128,7 +129,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                 </Link>
                                 <div className="grid grid-cols-2 gap-2">
                                   {item.started ? null : (
-                                    <form action={moveAppointmentAction}>
+                                    <form action={moveAppointmentAction} className={item.clientPhone ? "" : "col-span-2"}>
                                       <input name="appointmentId" type="hidden" value={item.id} />
                                       <input name="step" type="hidden" value={item.confirmed ? "start" : "confirm"} />
                                       <button className={`${quietButtonClass} h-10 w-full`} type="submit">
@@ -136,14 +137,16 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                       </button>
                                     </form>
                                   )}
-                                  <a
-                                    className={`${quietButtonClass} h-10 ${item.started ? "col-span-2" : ""}`}
-                                    href={whatsapp(item, ctx.shopName, ctx.timezone)}
-                                    rel="noreferrer"
-                                    target="_blank"
-                                  >
-                                    <MessageCircle aria-hidden="true" size={16} /> WhatsApp
-                                  </a>
+                                  {item.clientPhone ? (
+                                    <a
+                                      className={`${quietButtonClass} h-10 ${item.started ? "col-span-2" : ""}`}
+                                      href={whatsapp(item, ctx.shopName, ctx.timezone)}
+                                      rel="noreferrer"
+                                      target="_blank"
+                                    >
+                                      <MessageCircle aria-hidden="true" size={16} /> WhatsApp
+                                    </a>
+                                  ) : null}
                                 </div>
                                 <details className="group">
                                   <summary className="flex min-h-10 cursor-pointer list-none items-center text-sm text-[#94A3B8]">
@@ -184,7 +187,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      {agenda.members.length > 0 && services.length > 0 ? (
+      {agenda.members.length > 0 ? (
         <NewAppointment
           day={day}
           defaultMemberId={agenda.members.some((m) => m.id === ctx.memberId) ? ctx.memberId : agenda.members[0].id}
@@ -194,7 +197,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       ) : null}
       {services.length === 0 && ctx.role === "owner" ? (
         <p className="mt-6 text-sm text-[#94A3B8]">
-          <Plus aria-hidden="true" className="inline" size={14} /> Para agendar, primero <Link className="text-[#D97706]" href="/servicios">arma tu carta</Link>.
+          <Plus aria-hidden="true" className="inline" size={14} /> Para cobrar las citas, <Link className="text-[#D97706]" href="/servicios">arma tu carta</Link>.
         </p>
       ) : null}
     </>

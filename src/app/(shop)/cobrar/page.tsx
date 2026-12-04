@@ -5,6 +5,7 @@ import { EmptyState, PageTitle, buttonClass } from "@/components/ui";
 import { getShopContext } from "@/server/session";
 import { listMembers, listServices } from "@/server/shop";
 import { appointmentForCheckout } from "@/server/agenda";
+import { sellableProducts } from "@/server/inventory";
 import { CheckoutForm } from "./checkout-form";
 
 export const metadata = { title: "Cobrar" };
@@ -13,13 +14,18 @@ export default async function ChargePage({ searchParams }: { searchParams: Promi
   const ctx = await getShopContext();
   if (!ctx) redirect("/salir");
   const citaId = (await searchParams).cita;
-  const appointment = citaId ? await appointmentForCheckout(ctx, citaId) : null;
+  const [appointment, products] = await Promise.all([
+    citaId ? appointmentForCheckout(ctx, citaId) : Promise.resolve(null),
+    sellableProducts(ctx),
+  ]);
   if (citaId && !appointment) redirect("/agenda");
-  if (appointment) {
+  // Una cita sin servicio se cobra eligiéndolo ahora, así que sigue abajo con toda la carta.
+  if (appointment?.serviceId) {
     return (
       <>
         <PageTitle title="Cobrar cita" detail="El servicio y el barbero vienen de la cita. Ajusta el monto si hubo algo extra o un descuento." />
         <CheckoutForm
+          products={products}
           appointment={{
             id: appointment.id,
             clientName: appointment.clientName,
@@ -42,10 +48,14 @@ export default async function ChargePage({ searchParams }: { searchParams: Promi
     listServices(ctx, true),
     ctx.role === "owner" ? listMembers(ctx) : Promise.resolve([]),
   ]);
+  const pick = appointment && !appointment.serviceId ? appointment : null;
   const barbers = members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.display_name }));
   return (
     <>
-      <PageTitle title="Cobrar" detail="Servicio, monto y pago. La comisión sale sola." />
+      <PageTitle
+        title={pick ? "Cobrar cita" : "Cobrar"}
+        detail={pick ? "La cita no tiene servicio: elígelo ahora." : "Servicio, monto y pago. La comisión sale sola."}
+      />
       {services.length === 0 ? (
         <EmptyState
           icon={<Scissors aria-hidden="true" size={22} strokeWidth={1.75} />}
@@ -64,7 +74,13 @@ export default async function ChargePage({ searchParams }: { searchParams: Promi
         </EmptyState>
       ) : (
         <CheckoutForm
+          appointment={
+            pick
+              ? { id: pick.id, clientName: pick.clientName, memberName: pick.memberName, time: pick.time, pickService: true }
+              : undefined
+          }
           barbers={barbers}
+          products={products}
           selfId={ctx.memberId}
           services={services.map((service) => ({
             id: service.id,

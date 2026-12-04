@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ShopError } from "@/server/errors";
 import { readInt, readPesos } from "@/server/money";
 import { getShopContext } from "@/server/session";
-import { createService, deactivateService, listServices, updateService } from "@/server/shop";
+import { createService, deleteService, listServices, updateService } from "@/server/shop";
 
 export type ServiceFormState = { ok: boolean; message: string } | null;
 
@@ -65,9 +65,15 @@ export async function addTemplateAction(formData: FormData) {
   refresh();
 }
 
-export async function deactivateServiceAction(formData: FormData) {
+export async function deleteServiceAction(_prev: ServiceFormState, formData: FormData): Promise<ServiceFormState> {
   const ctx = await getShopContext();
-  if (!ctx) return;
-  await deactivateService(ctx, String(formData.get("serviceId") ?? ""));
+  if (!ctx) return { ok: false, message: "Tu sesión venció. Entra de nuevo." };
+  try {
+    await deleteService(ctx, String(formData.get("serviceId") ?? ""));
+  } catch (error) {
+    if (error instanceof ShopError) return { ok: false, message: error.message };
+    throw error;
+  }
   refresh();
+  return null;
 }

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Clock, MapPin, MessageCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Clock, MapPin, MessageCircle } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { publicShop, type PublicShop } from "@/server/agenda";
+import { publicShop, shopSlug, type PublicShop } from "@/server/agenda";
 import { appUrl } from "@/server/mail";
+import { getShopContext } from "@/server/session";
 import { Booking } from "./booking";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -70,9 +72,21 @@ export default async function PublicBookingPage({ params }: Props) {
   if (!shop) notFound();
   const lines = scheduleLines(shop.hours);
   const wa = shop.phone ? whatsappDigits(shop.phone) : "";
+  // Solo quien trabaja en esta barbería ve cómo volver; el cliente no.
+  const ctx = await getShopContext();
+  const isStaff = ctx !== null && (await shopSlug(ctx)) === slug;
 
   return (
     <div className="min-h-dvh">
+      {isStaff ? (
+        <nav className="border-b border-white/5 bg-[#0F172A]">
+          <div className="mx-auto w-full max-w-xl px-4 py-2">
+            <Link className="inline-flex h-12 items-center gap-2 text-sm font-medium text-[#FBBF24]" href={ctx.role === "owner" ? "/mas" : "/hoy"}>
+              <ArrowLeft aria-hidden="true" size={20} /> Volver a la app
+            </Link>
+          </div>
+        </nav>
+      ) : null}
       <header className="border-b border-white/5 bg-[#1E293B]">
         <div className="mx-auto w-full max-w-xl px-4 py-6">
           <h1 className="text-2xl font-semibold tracking-tight">{shop.name}</h1>
