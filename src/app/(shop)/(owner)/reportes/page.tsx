@@ -110,7 +110,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <section className="mt-8">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold">Por barbero</h2>
-          <Link className="text-sm text-[#D97706]" href="/liquidar">
+          <Link className="inline-flex min-h-12 items-center text-sm text-[#D97706]" href="/liquidar">
             Liquidar comisiones
           </Link>
         </div>

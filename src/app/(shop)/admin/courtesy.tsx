@@ -8,7 +8,7 @@ const months = [1, 3, 6, 12];
 
 function MonthsSelect() {
   return (
-    <select aria-label="Meses de cortesía" className={`${inputClass} h-11 text-sm`} defaultValue="1" name="months">
+    <select aria-label="Meses de cortesía" className={`${inputClass} text-sm`} defaultValue="1" name="months">
       {months.map((m) => (
         <option key={m} value={m}>
           {m === 1 ? "1 mes" : `${m} meses`}
@@ -25,10 +25,10 @@ export function GrantPro({ shopId }: { shopId: string }) {
       <input name="shopId" type="hidden" value={shopId} />
       <div className="grid grid-cols-[7rem_1fr] gap-2">
         <MonthsSelect />
-        <input aria-label="Motivo" className={`${inputClass} h-11 text-sm`} maxLength={200} name="note" placeholder="Motivo (opcional)" />
+        <input aria-label="Motivo" className={`${inputClass} text-sm`} maxLength={200} name="note" placeholder="Motivo (opcional)" />
       </div>
       {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
-      <button className={`${quietButtonClass} h-10 text-xs`} disabled={pending} type="submit">
+      <button className={`${quietButtonClass} h-12 text-sm`} disabled={pending} type="submit">
         {pending ? "Guardando…" : "Regalar plan Pro"}
       </button>
     </form>

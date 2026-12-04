@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { signInAction } from "./actions";
 import { AuthFrame } from "@/components/auth-frame";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import { GoogleButton } from "@/components/auth-extras";
 
 export function SignInForm({ google, notice }: { google: boolean; notice?: string }) {
@@ -18,9 +19,9 @@ export function SignInForm({ google, notice }: { google: boolean; notice?: strin
           <input className={inputClass} defaultValue={state?.email} name="email" type="email" autoComplete="email" required />
         </Field>
         <Field label="Contraseña">
-          <input className={inputClass} name="password" type="password" autoComplete="current-password" required />
+          <PasswordInput name="password" autoComplete="current-password" required />
         </Field>
-        <Link className="-mt-1 self-end text-sm text-[#D97706]" href="/recuperar">
+        <Link className="-mt-2 inline-flex min-h-12 items-center self-end text-sm text-[#D97706]" href="/recuperar">
           ¿Olvidaste tu contraseña?
         </Link>
         {state?.message ? <Notice tone="error">{state.message}</Notice> : null}

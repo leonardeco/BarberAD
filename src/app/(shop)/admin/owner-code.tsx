@@ -17,7 +17,7 @@ export function OwnerCode({ shopId }: { shopId: string }) {
       ) : (
         <>
           {state?.message ? <Notice tone="error">{state.message}</Notice> : null}
-          <button className={`${quietButtonClass} h-10 text-xs`} disabled={pending} type="submit">
+          <button className={`${quietButtonClass} h-12 text-sm`} disabled={pending} type="submit">
             {pending ? "Generando…" : "Dar código de recuperación al dueño"}
           </button>
         </>

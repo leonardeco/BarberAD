@@ -547,11 +547,11 @@ export async function listToday(ctx: ShopContext) {
     `;
     const saleRows = await tx<{
       sale_key: string; checkout_id: string | null; seller: string; is_owner: boolean; member_id: string;
-      time: string; payment_method: PaymentMethod; product_name: string; qty: number; total: number; commission: number;
+      time: string; payment_method: PaymentMethod; product_name: string; qty: number; total: number; commission: number; cost: number;
     }[]>`
       select p.sale_key, p.checkout_id, m.display_name as seller, (m.role = 'owner') as is_owner, p.member_id,
              to_char(p.completed_at at time zone s.timezone, 'HH24:MI') as time, p.payment_method,
-             p.product_name, p.qty, p.total, p.commission_amount as commission
+             p.product_name, p.qty, p.total, p.commission_amount as commission, (p.qty::bigint * p.unit_cost)::int as cost
       from live_product_sales p
       join shop_members m on m.id = p.member_id
       join shops s on s.id = p.shop_id
@@ -561,6 +561,7 @@ export async function listToday(ctx: ShopContext) {
     const sales = new Map<string, TodaySale>();
     let productSales = 0;
     let productCommission = 0;
+    let productCost = 0;
     for (const row of saleRows) {
       const sale = sales.get(row.sale_key) ?? {
         saleKey: row.sale_key,
@@ -577,6 +578,7 @@ export async function listToday(ctx: ShopContext) {
       sale.commission += row.commission;
       sales.set(row.sale_key, sale);
       productSales += row.total;
+      productCost += row.cost;
       if (!row.is_owner) productCommission += row.commission;
     }
     const byMethod = { cash: 0, transfer: 0, card: 0 };
@@ -622,6 +624,7 @@ export async function listToday(ctx: ShopContext) {
       sales: [...sales.values()],
       productSales,
       productCommission,
+      productCost,
       drawerStatus: drawer[0]?.status ?? "open",
       checkouts,
       expectedCash: byMethod.cash,

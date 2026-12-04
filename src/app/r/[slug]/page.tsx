@@ -94,7 +94,7 @@ export default async function PublicBookingPage({ params }: Props) {
           <div className="mt-4 flex flex-col gap-2 text-sm text-[#CBD5E1]">
             {shop.address ? (
               <a
-                className="inline-flex items-start gap-2 hover:text-[#F8FAFC]"
+                className="inline-flex min-h-12 items-start gap-2 py-3 hover:text-[#F8FAFC]"
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.address}`)}`}
                 rel="noreferrer"
                 target="_blank"
@@ -119,10 +119,10 @@ export default async function PublicBookingPage({ params }: Props) {
             ) : null}
           </div>
           {wa || shop.instagram ? (
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {wa ? (
                 <a
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-sm hover:border-white/25"
+                  className="inline-flex h-12 items-center gap-2 rounded-full border border-white/10 px-4 text-sm hover:border-white/25"
                   href={`https://wa.me/${wa}`}
                   rel="noreferrer"
                   target="_blank"
@@ -132,7 +132,7 @@ export default async function PublicBookingPage({ params }: Props) {
               ) : null}
               {shop.instagram ? (
                 <a
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-sm hover:border-white/25"
+                  className="inline-flex h-12 items-center gap-2 rounded-full border border-white/10 px-4 text-sm hover:border-white/25"
                   href={`https://instagram.com/${shop.instagram}`}
                   rel="noreferrer"
                   target="_blank"
@@ -156,7 +156,7 @@ export default async function PublicBookingPage({ params }: Props) {
           <span className="flex items-center gap-2">
             Reservas con <Logo size={20} />
           </span>
-          <a className="hover:text-[#CBD5E1]" href="/privacidad">
+          <a className="inline-flex min-h-12 items-center hover:text-[#CBD5E1]" href="/privacidad">
             Tratamiento de datos
           </a>
         </footer>

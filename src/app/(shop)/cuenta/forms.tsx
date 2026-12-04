@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { changePasswordAction, updateProfileAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import type { ShopProfile } from "@/server/shop";
 
 export function PasswordForm() {
@@ -11,13 +12,13 @@ export function PasswordForm() {
     <form action={action} className={`${cardClass} flex flex-col gap-4 p-4`}>
       <h2 className="font-semibold">Cambiar contraseña</h2>
       <Field label="Contraseña actual">
-        <input autoComplete="current-password" className={inputClass} name="current" required type="password" />
+        <PasswordInput autoComplete="current-password" name="current" required />
       </Field>
       <Field hint="Mínimo 8 caracteres." label="Contraseña nueva">
-        <input autoComplete="new-password" className={inputClass} minLength={8} name="next" required type="password" />
+        <PasswordInput autoComplete="new-password" minLength={8} name="next" required />
       </Field>
       <Field label="Repite la contraseña nueva">
-        <input autoComplete="new-password" className={inputClass} minLength={8} name="confirm" required type="password" />
+        <PasswordInput autoComplete="new-password" minLength={8} name="confirm" required />
       </Field>
       {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
       <button className={buttonClass} disabled={pending} type="submit">

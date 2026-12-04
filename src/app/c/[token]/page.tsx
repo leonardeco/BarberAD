@@ -56,7 +56,7 @@ export default async function ClientAppointmentPage({ params }: { params: Promis
 
       {appointment.canCancel ? (
         <details className={`${cardClass} p-4`}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center text-sm text-[#CBD5E1]">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center text-sm text-[#CBD5E1]">
             No puedo ir, quiero cancelar
           </summary>
           <form action={cancelMineAction} className="mt-3 flex flex-col gap-2">
