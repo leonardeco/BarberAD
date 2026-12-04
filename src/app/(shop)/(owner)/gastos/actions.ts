@@ -9,7 +9,7 @@ import { getShopContext } from "@/server/session";
 export type OutflowState = { ok: boolean; message: string } | null;
 
 function refresh() {
-  for (const path of ["/gastos", "/caja", "/hoy", "/reportes", "/liquidar"]) revalidatePath(path);
+  for (const path of ["/gastos", "/hoy", "/reportes", "/liquidar"]) revalidatePath(path);
 }
 
 async function run(work: () => Promise<unknown>, ok: string): Promise<OutflowState> {
@@ -32,7 +32,6 @@ export async function createExpenseAction(_prev: OutflowState, formData: FormDat
         category: String(formData.get("category") ?? ""),
         description: String(formData.get("description") ?? ""),
         amount: readPesos(formData.get("amount")),
-        fromDrawer: formData.get("fromDrawer") === "on",
         day: String(formData.get("day") ?? "") || undefined,
       }),
     "Gasto registrado.",
@@ -48,7 +47,6 @@ export async function createAdvanceAction(_prev: OutflowState, formData: FormDat
         memberId: String(formData.get("memberId") ?? ""),
         amount: readPesos(formData.get("amount")),
         note: String(formData.get("note") ?? ""),
-        fromDrawer: formData.get("fromDrawer") === "on",
       }),
     "Vale registrado. Se descuenta en la próxima liquidación.",
   );

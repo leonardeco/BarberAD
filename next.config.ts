@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    // La caja se quitó: quien la tenga guardada llega a los reportes.
+    return [{ source: "/caja", destination: "/reportes", permanent: false }];
+  },
   async headers() {
     return [
       {

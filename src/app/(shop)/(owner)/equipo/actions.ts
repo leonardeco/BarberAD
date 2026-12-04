@@ -5,7 +5,7 @@ import { addBarberAccount, resetMemberPassword } from "@/server/auth";
 import { ShopError } from "@/server/errors";
 import { readInt } from "@/server/money";
 import { getShopContext } from "@/server/session";
-import { deactivateMember, updateCommission } from "@/server/shop";
+import { deactivateMember, reactivateMember, updateCommission } from "@/server/shop";
 
 export type TeamState = { ok: boolean; message: string } | null;
 
@@ -50,6 +50,19 @@ export async function resetPasswordAction(_prev: TeamState, formData: FormData):
     throw error;
   }
   return { ok: true, message: "Contraseña cambiada. El barbero debe entrar de nuevo con la nueva." };
+}
+
+export async function reactivateMemberAction(_prev: TeamState, formData: FormData): Promise<TeamState> {
+  const ctx = await getShopContext();
+  if (!ctx) return { ok: false, message: "Tu sesión venció. Entra de nuevo." };
+  try {
+    await reactivateMember(ctx, String(formData.get("memberId") ?? ""));
+  } catch (error) {
+    if (error instanceof ShopError) return { ok: false, message: error.message };
+    throw error;
+  }
+  revalidatePath("/equipo");
+  return { ok: true, message: "Barbero reactivado." };
 }
 
 export async function deactivateMemberAction(formData: FormData) {

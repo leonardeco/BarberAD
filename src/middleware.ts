@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const shopPaths = ["/hoy", "/admin", "/agenda", "/avisos", "/plan", "/clientes", "/horarios", "/mas", "/reportes", "/liquidar", "/cobrar", "/servicios", "/inventario", "/equipo", "/caja", "/cuenta"];
+const shopPaths = ["/hoy", "/admin", "/agenda", "/avisos", "/plan", "/clientes", "/horarios", "/mas", "/reportes", "/liquidar", "/cobrar", "/servicios", "/inventario", "/equipo", "/cuenta"];
 
 export function middleware(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get("barberad_session"));
@@ -31,7 +31,6 @@ export const config = {
     "/servicios/:path*",
     "/inventario/:path*",
     "/equipo/:path*",
-    "/caja/:path*",
     "/cuenta/:path*",
     "/entrar",
     "/registro",

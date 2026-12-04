@@ -22,7 +22,7 @@ export default async function PayoutsPage() {
     <>
       <PageTitle
         title="Liquidar comisiones"
-        detail="Lo que le debes a cada barbero desde su último pago: su comisión más sus propinas, que entraron a la caja."
+        detail="Lo que le debes a cada barbero desde su último pago: su comisión más sus propinas, que cobró la barbería."
       />
       {pending.length === 0 ? (
         <EmptyState icon={<Users aria-hidden="true" size={22} strokeWidth={1.75} />} title="No tienes barberos todavía" />

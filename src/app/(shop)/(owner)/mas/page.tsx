@@ -12,7 +12,7 @@ export const metadata = { title: "Más" };
 
 const items = [
   { href: "/avisos", label: "Avisos por WhatsApp", detail: "Recordatorios y mensajes por enviar", icon: BellRing },
-  { href: "/reportes", label: "Reportes", detail: "Ganancias por día, semana y mes", icon: BarChart3 },
+  { href: "/reportes", label: "Reportes", detail: "Cortes y ganancias por día, semana y mes", icon: BarChart3 },
   { href: "/liquidar", label: "Liquidar comisiones", detail: "Lo que le debes a cada barbero", icon: HandCoins },
   { href: "/gastos", label: "Gastos y vales", detail: "Arriendo, recibos y adelantos al equipo", icon: Receipt },
   { href: "/clientes", label: "Clientes", detail: "Historial, notas y WhatsApp", icon: Contact },

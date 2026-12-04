@@ -12,7 +12,7 @@ test("a shop cannot read another, and a checkout cannot be edited", async () => 
   await migrate("barberad_test", { fresh: true });
 
   const { addBarberAccount, createOwnerAccount } = await import("./auth.ts");
-  const { closeDrawer, completeCheckout, createService, listServices, listToday, visibleCheckoutIds } =
+  const { completeCheckout, createService, listServices, listToday, visibleCheckoutIds } =
     await import("./shop.ts");
 
   const shopA = await createOwnerAccount({
@@ -84,7 +84,7 @@ test("a shop cannot read another, and a checkout cannot be edited", async () => 
 
   const todayA = await listToday(barber);
   assert.equal(todayA.checkouts.length, 1);
-  assert.equal(todayA.expectedCash, 17000);
+  assert.equal(todayA.byMethod.cash, 17000);
 
   const seenByB = await visibleCheckoutIds(shopB);
   assert.equal(seenByB.some((row) => row.id === receipt.id), false);
@@ -116,19 +116,29 @@ test("a shop cannot read another, and a checkout cannot be edited", async () => 
   assert.equal(still.checkouts[0].charged, 15000);
   assert.equal(still.checkouts[0].commissionAmount, 7500);
 
-  await closeDrawer(shopA, 17000);
-  await assert.rejects(
-    () =>
-      completeCheckout(barber, {
-        serviceId,
-        amount: 20000,
-        reason: "",
-        tip: 0,
-        paymentMethod: "transfer",
-        clientKey: crypto.randomUUID(),
-      }),
-    /caja de hoy/,
-  );
+  // Un cierre de caja antiguo en la base ya no impide cobrar.
+  const history = postgres(adminUrl("barberad_test"), { max: 1 });
+  try {
+    await history`
+      update cash_drawers set status = 'closed' where shop_id = ${shopA.shopId}::uuid
+    `;
+    await history`
+      insert into cash_drawers (shop_id, business_date, status)
+      values (${shopA.shopId}::uuid, (now() at time zone 'America/Bogota')::date, 'closed')
+      on conflict (shop_id, business_date) do nothing
+    `;
+  } finally {
+    await history.end();
+  }
+  await completeCheckout(barber, {
+    serviceId,
+    amount: 20000,
+    reason: "",
+    tip: 0,
+    paymentMethod: "transfer",
+    clientKey: crypto.randomUUID(),
+  });
+  assert.equal((await listToday(shopA)).checkouts.length, 2);
 });
 
 test("password links are single use and each shop only edits itself", async () => {
@@ -214,64 +224,6 @@ test("password links are single use and each shop only edits itself", async () =
   assert.equal(await shop.guideStatus(barber), null);
 });
 
-test("closing the drawer counts a checkout that is still in flight", async () => {
-  const { ensureLocalPostgres } = await import("./local-postgres.ts");
-  const { migrate } = await import("./migrate.ts");
-  await ensureLocalPostgres();
-  await migrate("barberad_test", { fresh: true });
-
-  const auth = await import("./auth.ts");
-  const shop = await import("./shop.ts");
-  const { withShop } = await import("./db.ts");
-
-  const owner = await auth.createOwnerAccount({
-    email: "dueno@barberad.local",
-    password: "clave-segura",
-    ownerName: "Ana",
-    shopName: "Imperial",
-  });
-  await shop.createService(owner, { name: "Corte", durationMin: 30, listPrice: 20000 });
-  const [service] = await shop.listServices(owner, true);
-  await shop.completeCheckout(owner, {
-    serviceId: service.id,
-    amount: 20000,
-    reason: "",
-    tip: 0,
-    paymentMethod: "cash",
-    clientKey: crypto.randomUUID(),
-  });
-
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => (release = resolve));
-  let inserted!: () => void;
-  const insertedSignal = new Promise<void>((resolve) => (inserted = resolve));
-  const inFlight = withShop(owner, async (tx) => {
-    await tx`
-      insert into checkouts (
-        shop_id, member_id, service_id, service_name, business_date, list_price, extras,
-        discount, discount_reason, charged, tip, currency, payment_method,
-        commission_percent, commission_amount, client_key
-      ) values (
-        ${owner.shopId}::uuid, ${owner.memberId}::uuid, ${service.id}::uuid, 'Corte',
-        (now() at time zone 'America/Bogota')::date, 10000, 0, 0, '', 10000, 0, 'COP', 'cash',
-        100, 10000, ${crypto.randomUUID()}::uuid
-      )
-    `;
-    inserted();
-    await gate;
-  });
-  await insertedSignal;
-
-  const closing = shop.closeDrawer(owner, 30000);
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  release();
-  await inFlight;
-  const result = await closing;
-  assert.equal(result.expectedCash, 30000);
-  assert.equal(result.difference, 0);
-  await assert.rejects(() => shop.closeDrawer(owner, 30000), /ya está cerrada/);
-});
-
 test("limits, owner commission and housekeeping", async () => {
   const { ensureLocalPostgres } = await import("./local-postgres.ts");
   const { adminUrl } = await import("./database-url.ts");
@@ -310,7 +262,6 @@ test("limits, owner commission and housekeeping", async () => {
     () => shop.createService(owner, { name: "x".repeat(81), durationMin: 30, listPrice: 10000 }),
     /demasiado largo/,
   );
-  await assert.rejects(() => shop.closeDrawer(owner, 2_000_000_000), /no puede pasar de/);
 
   await shop.createService(owner, { name: "Corte", durationMin: 30, listPrice: 20000 });
   const [service] = await shop.listServices(owner, true);

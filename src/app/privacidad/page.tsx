@@ -44,7 +44,7 @@ export default function PrivacyPage() {
       <h2>3. Para qué los usamos</h2>
       <ul>
         <li>Crear y administrar la cuenta, y permitir el acceso seguro.</li>
-        <li>Agendar, recordar, confirmar y cancelar citas, y registrar los cobros, la caja, las comisiones y los reportes de la barbería.</li>
+        <li>Agendar, recordar, confirmar y cancelar citas, y registrar los cobros, las comisiones y los reportes de la barbería.</li>
         <li>Enviar al cliente mensajes sobre su cita y, si la barbería lo decide, invitaciones a volver a reservar.</li>
         <li>Enviar correos necesarios para el servicio, como la recuperación de la contraseña.</li>
         <li>Cobrar la suscripción del plan Pro a través de la pasarela de pagos.</li>

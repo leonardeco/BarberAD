@@ -13,24 +13,9 @@ function useClearOnSave(state: OutflowState) {
   return form;
 }
 
-function DrawerCheck({ checked, onChange }: { checked?: boolean; onChange?: (value: boolean) => void }) {
-  return (
-    <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm text-[#CBD5E1]">
-      <input
-        className="h-5 w-5 accent-[#D97706]"
-        name="fromDrawer"
-        type="checkbox"
-        {...(onChange ? { checked, onChange: (event) => onChange(event.target.checked) } : {})}
-      />
-      Salió de la caja de hoy (en efectivo)
-    </label>
-  );
-}
-
 export function ExpenseForm({ categories, today }: { categories: [string, string][]; today: string }) {
   const [state, action, pending] = useActionState(createExpenseAction, null);
   const form = useClearOnSave(state);
-  const [day, setDay] = useState(today);
   return (
     <details className={`${cardClass} group p-4`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
@@ -57,9 +42,8 @@ export function ExpenseForm({ categories, today }: { categories: [string, string
           <input className={inputClass} maxLength={120} name="description" placeholder="Ej.: recibo de la luz" />
         </Field>
         <Field label="Fecha">
-          <input className={`${inputClass} min-w-0`} max={today} name="day" onChange={(event) => setDay(event.target.value)} required type="date" value={day} />
+          <input className={`${inputClass} min-w-0`} max={today} defaultValue={today} name="day" required type="date" />
         </Field>
-        {day === today ? <DrawerCheck /> : <p className="text-sm text-[#94A3B8]">Un gasto de otro día no cambia la caja.</p>}
         {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
         <button className={buttonClass} disabled={pending} type="submit">
           {pending ? "Guardando…" : "Guardar gasto"}
@@ -97,7 +81,6 @@ export function AdvanceForm({ barbers }: { barbers: { id: string; name: string }
         <Field label="Nota (opcional)">
           <input className={inputClass} maxLength={120} name="note" placeholder="Ej.: adelanto para el transporte" />
         </Field>
-        <DrawerCheck />
         {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
         <button className={buttonClass} disabled={pending} type="submit">
           {pending ? "Guardando…" : "Guardar vale"}

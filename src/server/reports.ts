@@ -83,7 +83,7 @@ function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 }
 
-// Rangos por día de caja (business_date), en la hora de la barbería. Ambos extremos incluidos.
+// Rangos por día de la barbería (business_date), en la hora de la barbería. Ambos extremos incluidos.
 export async function shopReport(ctx: ShopContext, from: string, to: string): Promise<Report> {
   ownerOnly(ctx);
   if (!isDay(from) || !isDay(to) || from > to) throw new ShopError("Elige un rango de fechas válido.");
@@ -320,7 +320,7 @@ export async function payoutHistory(ctx: ShopContext, memberId?: string) {
   `);
 }
 
-// Paga todo lo pendiente de un barbero: sus comisiones y sus propinas, que la barbería recibió en la caja.
+// Paga todo lo pendiente de un barbero: sus comisiones y sus propinas, que la barbería recibió.
 export async function payBarber(ctx: ShopContext, memberId: string) {
   ownerOnly(ctx);
   if (!isUuid(memberId)) throw new ShopError("Ese barbero no existe.");
@@ -463,7 +463,7 @@ function toBarberTotals(row: BarberTotalsRow | undefined, products: BarberProduc
   };
 }
 
-// Lo que hizo un barbero en un rango de días de caja. El barbero solo puede pedir el suyo; el dueño, el de cualquier barbero.
+// Lo que hizo un barbero en un rango de días. El barbero solo puede pedir el suyo; el dueño, el de cualquier barbero.
 // La seguridad por filas de Postgres también limita al barbero a sus cobros, sus citas y sus pagos.
 export async function barberReport(ctx: ShopContext, memberId: string, from: string, to: string): Promise<BarberReport> {
   if (ctx.role !== "owner" && memberId !== ctx.memberId) throw new ShopError("Solo puedes ver tu propio panel.");

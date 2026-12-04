@@ -1,9 +1,22 @@
 "use client";
 
 import { useActionState } from "react";
-import { resetPasswordAction, updateCommissionAction } from "./actions";
+import { reactivateMemberAction, resetPasswordAction, updateCommissionAction } from "./actions";
 import { Field, Notice, inputClass, quietButtonClass } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
+
+export function ReactivateMember({ memberId }: { memberId: string }) {
+  const [state, action, pending] = useActionState(reactivateMemberAction, null);
+  return (
+    <form action={action} className="mt-3 flex flex-col gap-2 border-t border-white/5 pt-3">
+      <input name="memberId" type="hidden" value={memberId} />
+      {state?.message && !state.ok ? <Notice tone="error">{state.message}</Notice> : null}
+      <button className={`${quietButtonClass} w-full`} disabled={pending} type="submit">
+        {pending ? "Reactivando…" : "Reactivar barbero"}
+      </button>
+    </form>
+  );
+}
 
 export function MemberTools({ memberId, commissionPercent }: { memberId: string; commissionPercent: number }) {
   const [commission, commissionAction, savingCommission] = useActionState(updateCommissionAction, null);

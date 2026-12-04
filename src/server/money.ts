@@ -3,8 +3,6 @@ import { ShopError } from "./errors";
 // Tope por cobro, precio o propina. Además de evitar errores de dedo, deja el
 // cálculo de la comisión de Postgres (entero × porcentaje) lejos del desborde.
 export const MAX_PESOS = 10_000_000;
-// Tope del efectivo contado al cerrar: es una suma del día, no un cobro.
-export const MAX_DRAWER_PESOS = 1_000_000_000;
 
 export function readPesos(value: FormDataEntryValue | null) {
   return readInt(value);

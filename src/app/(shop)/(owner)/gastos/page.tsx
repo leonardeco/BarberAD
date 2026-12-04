@@ -64,7 +64,6 @@ export default async function OutflowsPage() {
                 </div>
                 <p className="break-words text-sm text-[#94A3B8]">
                   {dayLabel(row.day, "short")}
-                  {row.fromDrawer ? " · salió de la caja" : ""}
                   {row.note ? ` · ${row.note}` : ""}
                 </p>
                 {row.voidReason ? (
@@ -95,7 +94,6 @@ export default async function OutflowsPage() {
                 </div>
                 <p className="break-words text-sm text-[#94A3B8]">
                   {dayLabel(row.day, "short")}
-                  {row.fromDrawer ? " · salió de la caja" : ""}
                   {row.description ? ` · ${row.description}` : ""}
                 </p>
                 {row.voidReason ? <p className="text-sm text-[#FECACA]">Anulado: {row.voidReason}</p> : <VoidOutflow id={row.id} kind="expense" />}

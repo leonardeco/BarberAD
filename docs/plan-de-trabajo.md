@@ -4,7 +4,7 @@ Fecha: 3 de diciembre de 2026. Todo se construye y se prueba primero en local; n
 
 ## 1. En una línea
 
-BarberAD ya cubre bien el día de una barbería (agenda, reservas en línea, cobro, comisiones, caja, liquidación y avisos por WhatsApp). Frente a lo que ofrecen las apps que se venden en Colombia le faltan, en este orden: **un panel para el barbero con filtro por día, semana y mes**, **inventario y venta de productos**, y varias piezas de operación diaria (turnos sin cita, varios servicios en un cobro, gastos y vales).
+BarberAD ya cubre bien el día de una barbería (agenda, reservas en línea, cobro, comisiones, liquidación y avisos por WhatsApp). Frente a lo que ofrecen las apps que se venden en Colombia le faltan, en este orden: **un panel para el barbero con filtro por día, semana y mes**, **inventario y venta de productos**, y varias piezas de operación diaria (turnos sin cita, varios servicios en un cobro, gastos y vales).
 
 ## 2. Lo que ya tiene BarberAD
 
@@ -72,7 +72,7 @@ Contexto que importa para Colombia:
 6. Gastos del local y vales al barbero, para ver la utilidad real.
 7. Detalle de la transferencia: Nequi, Daviplata, Bre-B u otro banco.
 8. Fidelización con tarjeta de sellos.
-9. Para evaluar más adelante: factura electrónica DIAN, WhatsApp automático, varias sedes, barbero que paga arriendo de silla.
+9. Para evaluar más adelante: WhatsApp automático, varias sedes, barbero que paga arriendo de silla.
 
 **Quitar o arreglar**:
 
@@ -127,7 +127,7 @@ Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 - **Uso interno**: descontar lo que se gasta en la silla y no se vende.
 - **Vender**: en Cobrar, después del servicio, "¿Vendiste algún producto?" con cantidad. También "Vender solo producto", sin corte.
 - El stock baja al vender y vuelve si el cobro se anula. No se puede vender más de lo que hay.
-- **Caja, reportes y liquidación** cuentan los productos: efectivo esperado, ventas por producto, margen (venta − costo) y la comisión del barbero sobre productos, si aplica.
+- **Reportes y liquidación** cuentan los productos: ventas por producto, margen (venta − costo) y la comisión del barbero sobre productos, si aplica.
 
 **Cómo**
 
@@ -146,9 +146,9 @@ Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 - EL SISTEMA no muestra al barbero el precio de costo ni el margen.
 - CUANDO el dueño cambia el precio de un producto, EL SISTEMA no altera las ventas ya hechas.
 
-**Pruebas**: venta con y sin corte, venta mayor al stock, dos ventas al mismo tiempo del último producto, anulación, caja con productos, liquidación y aislamiento entre barberías.
+**Pruebas**: venta con y sin corte, venta mayor al stock, dos ventas al mismo tiempo del último producto, anulación, liquidación y aislamiento entre barberías.
 
-### Fase 3. Operación diaria (M) · hecha en local, falta publicar
+### Fase 3. Operación diaria (M) · publicada
 
 **Qué se construye**
 
@@ -160,7 +160,7 @@ Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 
 **Decisiones (4 de diciembre de 2026)**
 
-1. Un gasto o vale que sale de la gaveta **resta del efectivo esperado** de la caja.
+1. ~~Un gasto o vale que sale de la gaveta resta del efectivo esperado de la caja.~~ Sin efecto: la caja se quitó (ver abajo).
 2. Si el vale es mayor que lo que se le debe al barbero, **lo que falta queda pendiente** para la siguiente liquidación.
 3. Reprogramar y bloquear: **el dueño lo de todos y cada barbero lo suyo**.
 4. **Gastos y vales son solo Pro**; lo demás de la fase es para todos.
@@ -173,13 +173,27 @@ Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 - SI hay citas en el horario que se quiere bloquear, ENTONCES EL SISTEMA no lo bloquea y lo dice.
 - MIENTRAS una hora esté bloqueada, EL SISTEMA no la ofrece en las reservas en línea ni deja agendar en ella.
 - CUANDO se reprograma una cita, EL SISTEMA quita la confirmación y los avisos ya marcados, para que se avise la hora nueva.
-- CUANDO un gasto o un vale sale de la gaveta, EL SISTEMA lo resta del efectivo esperado de ese día; SI la caja está cerrada, ENTONCES no lo registra.
 - CUANDO el dueño liquida a un barbero con vales, EL SISTEMA descuenta primero los más antiguos, sin pasar de su comisión más propinas, y deja el resto pendiente.
 - EL SISTEMA no edita ni borra gastos ni vales: se anulan con motivo. Un vale que ya se descontó no se anula.
 - EL SISTEMA muestra al barbero solo sus vales y ningún gasto del local.
 - MIENTRAS la barbería esté en el plan Gratis, EL SISTEMA no deja registrar gastos ni vales.
 
 **Pruebas**: integración en `src/server/operacion.integration.test.ts` y revisión en pantalla de celular (375 px) como dueño y como barbero.
+
+### Ajuste: sin caja (4 de diciembre de 2026) · publicada
+
+La barbería no cuenta la gaveta: el dueño o el barbero anota cada corte con su valor y la comisión sale sola. Lo que importa es la cuenta de cortes, valores y comisiones.
+
+- Se quitan la pantalla Caja, el cierre diario y la casilla "salió de la caja" de gastos y vales. Los cierres ya hechos se conservan en la base.
+- Reportes pasa a la barra de abajo del dueño, en el lugar de Caja.
+- Un barbero desactivado se puede reactivar.
+
+Criterios de aceptación:
+
+- EL SISTEMA deja cobrar, vender y anotar gastos a cualquier hora.
+- CUANDO el dueño anula un cobro o una venta cuya comisión no se ha pagado, EL SISTEMA lo permite sin importar la hora.
+- CUANDO el dueño reactiva un barbero, EL SISTEMA le devuelve la entrada con el mismo correo y contraseña.
+- SI la barbería está en Gratis y ya tiene 2 barberos activos, ENTONCES EL SISTEMA no reactiva a otro.
 
 ### Fase 4. Cobro y fidelización (S/M)
 
@@ -189,10 +203,11 @@ Tamaño: S = un par de sesiones, M = varias, L = la fase más grande.
 
 ### Fase 5. Para evaluar (sin fecha)
 
-- Factura electrónica o POS electrónico DIAN mediante un proveedor habilitado. Requiere contador y un proveedor con API.
 - Recordatorios automáticos por WhatsApp con la API oficial: tiene costo por mensaje.
 - Varias sedes por cuenta.
 - Barbero que paga arriendo de silla en vez de comisión.
+
+**Descartado**: factura electrónica o POS electrónico DIAN. No se necesita (decisión del 4 de diciembre de 2026).
 
 ## 6. Decisiones tomadas (3 de diciembre de 2026)
 

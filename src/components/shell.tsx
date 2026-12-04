@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Package, Crown, ShieldCheck, BarChart3, BellRing, CalendarClock, HandCoins, CalendarDays, Clock, Contact, LogOut, Menu, Plus, Receipt, Scissors, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Package, Crown, ShieldCheck, BarChart3, BellRing, CalendarClock, HandCoins, CalendarDays, Clock, Contact, LogOut, Menu, Plus, Receipt, Scissors, Users } from "lucide-react";
 import { endSessionAction } from "@/app/session-action";
 import { Logo, LogoMark } from "./logo";
 
@@ -14,8 +14,7 @@ const links: NavLink[] = [
   { href: "/cobrar", label: "Cobrar", icon: Plus, ownerOnly: false, mobile: "both" },
   { href: "/avisos", label: "Avisos", icon: BellRing, ownerOnly: false, mobile: "barber" },
   { href: "/clientes", label: "Clientes", icon: Contact, ownerOnly: false, mobile: "barber" },
-  { href: "/caja", label: "Caja", icon: Wallet, ownerOnly: true, mobile: "owner" },
-  { href: "/reportes", label: "Reportes", icon: BarChart3, ownerOnly: true, mobile: "none" },
+  { href: "/reportes", label: "Reportes", icon: BarChart3, ownerOnly: true, mobile: "owner" },
   { href: "/liquidar", label: "Liquidar", icon: HandCoins, ownerOnly: true, mobile: "none" },
   { href: "/gastos", label: "Gastos y vales", icon: Receipt, ownerOnly: true, mobile: "none" },
   { href: "/servicios", label: "Servicios", icon: Scissors, ownerOnly: true, mobile: "none" },
@@ -69,7 +68,7 @@ export function Shell({
 
   return (
     <div className="min-h-dvh lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-white/10 bg-[#1E293B] px-4 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto border-r border-white/10 bg-[#1E293B] px-4 py-6 lg:flex">
         <div className="px-3">
           <Logo size={36} />
         </div>

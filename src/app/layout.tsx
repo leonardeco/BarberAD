@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "BarberAD", template: "%s · BarberAD" },
-  description: "Cobro de cortes, comisiones y caja para tu barbería.",
+  description: "Cobro de cortes, comisiones y reportes para tu barbería.",
   metadataBase: new URL((process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "")),
   appleWebApp: { capable: true, title: "BarberAD", statusBarStyle: "black-translucent" },
   icons: { apple: "/apple-touch-icon.png" },
