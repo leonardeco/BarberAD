@@ -18,7 +18,8 @@ function applyFile(name: string, override: boolean) {
 
 export function loadEnv() {
   applyFile(".env.example", false);
-  applyFile(".env.local", true);
+  // Las pruebas de Playwright no leen .env.local: ahí están las claves reales de correo y Wompi.
+  if (process.env.BARBERAD_SIN_ENV_LOCAL !== "1") applyFile(".env.local", true);
 }
 
 export function required(name: string) {

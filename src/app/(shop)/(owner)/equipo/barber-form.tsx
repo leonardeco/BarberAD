@@ -4,11 +4,13 @@ import { useActionState } from "react";
 import { addBarberAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export function BarberForm() {
   const [state, action, pending] = useActionState(addBarberAction, null);
+  const keep = useKeepTyped(action, state, true);
   return (
-    <form action={action} className={`${cardClass} flex flex-col gap-4 p-4`}>
+    <form {...keep} className={`${cardClass} flex flex-col gap-4 p-4`}>
       <h2 className="font-semibold">Agregar barbero</h2>
       <Field label="Nombre">
         <input className={inputClass} name="displayName" required />

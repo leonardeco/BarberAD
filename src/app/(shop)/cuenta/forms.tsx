@@ -5,11 +5,13 @@ import { changePasswordAction, updateProfileAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
 import type { ShopProfile } from "@/server/shop";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState(changePasswordAction, null);
+  const keep = useKeepTyped(action, state, true);
   return (
-    <form action={action} className={`${cardClass} flex flex-col gap-4 p-4`}>
+    <form {...keep} className={`${cardClass} flex flex-col gap-4 p-4`}>
       <h2 className="font-semibold">Cambiar contraseña</h2>
       <Field label="Contraseña actual">
         <PasswordInput autoComplete="current-password" name="current" required />
@@ -30,8 +32,9 @@ export function PasswordForm() {
 
 export function ProfileForm({ profile }: { profile: ShopProfile }) {
   const [state, action, pending] = useActionState(updateProfileAction, null);
+  const keep = useKeepTyped(action, state, false);
   return (
-    <form action={action} className={`${cardClass} flex flex-col gap-4 p-4`}>
+    <form {...keep} className={`${cardClass} flex flex-col gap-4 p-4`}>
       <h2 className="font-semibold">Datos de la barbería</h2>
       <Field label="Nombre">
         <input className={inputClass} defaultValue={profile.name} name="name" required />

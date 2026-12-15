@@ -9,6 +9,7 @@
     "db:migrate": "tsx src/server/migrate.ts",
     "test": "tsx --test --test-concurrency=1 --test-force-exit src/server/*.test.ts",
     "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
     "build": "next build",
     "start": "next start"
   },
@@ -22,6 +23,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.1.16",
     "@types/node": "^24.10.0",
     "@types/nodemailer": "^8.0.2",

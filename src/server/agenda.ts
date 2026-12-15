@@ -17,8 +17,11 @@ export function isUuid(value: string) {
   return uuidPattern.test(value);
 }
 
+// JavaScript corre el 31 de febrero al 3 de marzo sin avisar: la fecha vale solo si no cambia al leerla.
 export function isDay(value: string) {
-  return dayPattern.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+  if (!dayPattern.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 export function slugify(name: string) {

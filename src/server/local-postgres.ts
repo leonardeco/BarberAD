@@ -7,7 +7,8 @@ import { adminUrl, pgPort } from "./database-url";
 
 loadEnv();
 
-const dataDir = path.join(process.cwd(), "data", "db");
+// PG_DATA_DIR deja que las pruebas de Playwright usen su propia carpeta, lejos de los datos de desarrollo.
+const dataDir = path.resolve(process.cwd(), process.env.PG_DATA_DIR || path.join("data", "db"));
 let cluster: EmbeddedPostgres | null = null;
 let starting: Promise<void> | null = null;
 

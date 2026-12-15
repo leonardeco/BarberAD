@@ -7,13 +7,15 @@ import { AuthFrame } from "@/components/auth-frame";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
 import { GoogleButton, Legal } from "@/components/auth-extras";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export function RegisterForm({ google }: { google: boolean }) {
   const [state, action, pending] = useActionState(registerAction, null);
+  const keep = useKeepTyped(action, state, false);
   return (
     <AuthFrame title="Registra tu barbería" detail="Gratis para empezar, sin tarjeta. En dos minutos tienes tu agenda y tu enlace de reservas.">
       {google ? <GoogleButton /> : null}
-      <form action={action} className={`${google ? "mt-4" : "mt-8"} flex flex-col gap-4`}>
+      <form {...keep} className={`${google ? "mt-4" : "mt-8"} flex flex-col gap-4`}>
         <Field label="Tu nombre">
           <input className={inputClass} defaultValue={state?.values.ownerName} name="ownerName" autoComplete="name" maxLength={80} required />
         </Field>

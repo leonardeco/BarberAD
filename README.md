@@ -116,6 +116,7 @@ En local, sin correo configurado (`SMTP_USER` y `SMTP_PASSWORD`, o `RESEND_API_K
 | `npm run dev` | Migra y abre el servidor en el puerto 3000. |
 | `npm test` | Comprueba que una barbería no vea ni edite lo de otra, que un cobro no se pueda cambiar, que los enlaces de recuperación sirvan una sola vez y que los montos respeten sus topes. Usa la base `barberad_test`. |
 | `npm run typecheck` | Revisa los tipos de todo el proyecto, pruebas incluidas. |
+| `npm run test:e2e` | Crea una barbería en un celular de 375 px (Playwright) y recorre toda la app. Usa su propia base en `data/e2e`, no lee `.env.local` y no envía correos ni cobra. La primera vez: `npx playwright install chromium`. |
 | `npm run db:migrate` | Aplica las migraciones pendientes sobre `barberad`. |
 | `npm run build` | Compila. |
 | `npm start` | Sirve la compilación, como en producción: exige un `SESSION_SECRET` propio. No enciende Postgres: para trabajar, usa `npm run dev`. |

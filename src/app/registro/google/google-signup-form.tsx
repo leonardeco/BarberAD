@@ -5,12 +5,14 @@ import { completeGoogleSignupAction } from "../actions";
 import { AuthFrame } from "@/components/auth-frame";
 import { Legal } from "@/components/auth-extras";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export function GoogleSignupForm({ email, name }: { email: string; name: string }) {
   const [state, action, pending] = useActionState(completeGoogleSignupAction, null);
+  const keep = useKeepTyped(action, state, false);
   return (
     <AuthFrame title="Ya casi" detail={`Entrarás con Google como ${email}. Solo faltan los datos de tu barbería.`}>
-      <form action={action} className="mt-8 flex flex-col gap-4">
+      <form {...keep} className="mt-8 flex flex-col gap-4">
         <Field label="Tu nombre">
           <input autoComplete="name" className={inputClass} defaultValue={name} maxLength={80} name="ownerName" required />
         </Field>

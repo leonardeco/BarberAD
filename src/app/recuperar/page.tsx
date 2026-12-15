@@ -6,10 +6,12 @@ import { confirmResetCodeAction, requestResetAction } from "./actions";
 import { AuthFrame } from "@/components/auth-frame";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export default function RequestResetPage() {
   const [asked, ask, asking] = useActionState(requestResetAction, null);
   const [done, confirm, confirming] = useActionState(confirmResetCodeAction, null);
+  const doneKeep = useKeepTyped(confirm, done, false);
   const email = done?.email ?? asked?.email;
 
   return (
@@ -25,7 +27,7 @@ export default function RequestResetPage() {
           </Link>
         </div>
       ) : asked?.ok && email ? (
-        <form action={confirm} className="mt-8 flex flex-col gap-4">
+        <form {...doneKeep} className="mt-8 flex flex-col gap-4">
           <input name="email" type="hidden" value={email} />
           <Notice tone="ok">{asked.message}</Notice>
           <Field label="Código">

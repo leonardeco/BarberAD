@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { blockTimeAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export function BlockForm({
   day,
@@ -14,6 +15,7 @@ export function BlockForm({
   defaultMemberId: string;
 }) {
   const [state, action, pending] = useActionState(blockTimeAction, null);
+  const keep = useKeepTyped(action, state, true);
   const [allDay, setAllDay] = useState(false);
   return (
     <details className={`${cardClass} group mt-6 p-4`}>
@@ -22,7 +24,7 @@ export function BlockForm({
         <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
         <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
       </summary>
-      <form action={action} className="mt-3 flex flex-col gap-4" key={day}>
+      <form {...keep} className="mt-3 flex flex-col gap-4" key={day} onReset={() => setAllDay(false)}>
         {members.length > 1 ? (
           <Field label="Barbero">
             <select className={inputClass} defaultValue={defaultMemberId} name="memberId">

@@ -3,13 +3,15 @@
 import { useActionState } from "react";
 import { addWalkInAction } from "./actions";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
+import { useKeepTyped } from "@/components/keep-typed";
 
 type Option = { id: string; name: string };
 
 export function NewWalkIn({ barbers, services }: { barbers: Option[]; services: Option[] }) {
   const [state, action, pending] = useActionState(addWalkInAction, null);
+  const keep = useKeepTyped(action, state, true);
   return (
-    <form action={action} className="mt-3 flex flex-col gap-4">
+    <form {...keep} className="mt-3 flex flex-col gap-4">
       <Field label="Nombre (opcional)">
         <input className={inputClass} maxLength={80} name="clientName" />
       </Field>

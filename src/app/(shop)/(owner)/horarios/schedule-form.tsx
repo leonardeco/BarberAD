@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { saveScheduleAction } from "./actions";
 import { Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
 import type { MemberSchedule } from "@/server/agenda";
+import { useKeepTyped } from "@/components/keep-typed";
 
 const weekdays = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
@@ -14,8 +15,9 @@ function hm(minutes: number) {
 
 export function ScheduleForm({ member }: { member: MemberSchedule }) {
   const [state, action, pending] = useActionState(saveScheduleAction, null);
+  const keep = useKeepTyped(action, state, false);
   return (
-    <form action={action} className={`${cardClass} flex flex-col gap-4 p-4`}>
+    <form {...keep} className={`${cardClass} flex flex-col gap-4 p-4`}>
       <input name="memberId" type="hidden" value={member.id} />
       <div className="flex items-center justify-between gap-3">
         <div>

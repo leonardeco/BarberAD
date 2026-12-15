@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createProductAction, updateProductAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export type EditableProduct = {
   id: string;
@@ -17,8 +18,9 @@ export type EditableProduct = {
 
 export function ProductForm({ product }: { product?: EditableProduct }) {
   const [state, action, pending] = useActionState(product ? updateProductAction : createProductAction, null);
+  const keep = useKeepTyped(action, state, !product);
   return (
-    <form action={action} className={product ? "mt-4 flex flex-col gap-4" : `${cardClass} flex flex-col gap-4 p-4`}>
+    <form {...keep} className={product ? "mt-4 flex flex-col gap-4" : `${cardClass} flex flex-col gap-4 p-4`}>
       {product ? <input name="productId" type="hidden" value={product.id} /> : <h2 className="font-semibold">Agregar producto</h2>}
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <Field label="Nombre">
