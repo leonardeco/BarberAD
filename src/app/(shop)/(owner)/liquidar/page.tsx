@@ -79,7 +79,7 @@ export default async function PayoutsPage() {
                 <div>
                   <p className="font-medium">{row.memberName}</p>
                   <p className="text-sm text-[#94A3B8]">
-                    {row.cuts} cortes · {span(row.from, row.to)} · pagado {dayLabel(row.paidAt.slice(0, 10), "short").toLowerCase()}
+                    {row.cuts === 1 ? "1 corte" : `${row.cuts} cortes`} · {span(row.from, row.to)} · pagado {dayLabel(row.paidAt.slice(0, 10), "short").toLowerCase()}
                     {row.advanceDeducted ? ` · vales ${formatCop(row.advanceDeducted)}` : ""}
                   </p>
                 </div>

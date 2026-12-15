@@ -5,6 +5,7 @@ import { PackagePlus, Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
 import { deleteProductAction, moveStockAction } from "./actions";
 import { ProductForm, type EditableProduct } from "./product-form";
 import { Field, Notice, buttonClass, inputClass, quietButtonClass } from "@/components/ui";
+import { useKeepTyped } from "@/components/keep-typed";
 
 type Panel = "edit" | "entrada" | "ajuste" | "delete";
 
@@ -43,8 +44,9 @@ export function ProductActions({ product }: { product: EditableProduct }) {
 
 function EntryForm({ productId }: { productId: string }) {
   const [state, action, pending] = useActionState(moveStockAction, null);
+  const keep = useKeepTyped(action, state, true);
   return (
-    <form action={action} className="mt-4 flex flex-col gap-3">
+    <form {...keep} className="mt-4 flex flex-col gap-3">
       <input name="productId" type="hidden" value={productId} />
       <input name="kind" type="hidden" value="entrada" />
       <div className="grid grid-cols-2 gap-3">
@@ -68,9 +70,10 @@ function EntryForm({ productId }: { productId: string }) {
 
 function AdjustForm({ productId }: { productId: string }) {
   const [state, action, pending] = useActionState(moveStockAction, null);
+  const keep = useKeepTyped(action, state, true);
   const [kind, setKind] = useState<"uso_interno" | "ajuste">("uso_interno");
   return (
-    <form action={action} className="mt-4 flex flex-col gap-3">
+    <form {...keep} className="mt-4 flex flex-col gap-3">
       <input name="productId" type="hidden" value={productId} />
       <input name="kind" type="hidden" value={kind} />
       <div className="grid grid-cols-2 gap-2">

@@ -3,14 +3,16 @@
 import { useActionState } from "react";
 import { createServiceAction, updateServiceAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export type Service = { id: string; name: string; durationMin: number; listPrice: number; commissionPercent: number | null };
 
 export function ServiceForm({ service }: { service?: Service }) {
   const [state, action, pending] = useActionState(service ? updateServiceAction : createServiceAction, null);
+  const keep = useKeepTyped(action, state, !service);
   return (
     <form
-      action={action}
+      {...keep}
       className={service ? "mt-4 flex flex-col gap-4" : `${cardClass} flex flex-col gap-4 p-4`}
     >
       {service ? <input name="serviceId" type="hidden" value={service.id} /> : null}

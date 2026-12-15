@@ -5,9 +5,11 @@ import { useActionState } from "react";
 import { resetPasswordAction } from "../actions";
 import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
+import { useKeepTyped } from "@/components/keep-typed";
 
 export function NewPasswordForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(resetPasswordAction, null);
+  const keep = useKeepTyped(action, state);
   if (state?.ok) {
     return (
       <div className="mt-8 flex flex-col gap-4">
@@ -19,7 +21,7 @@ export function NewPasswordForm({ token }: { token: string }) {
     );
   }
   return (
-    <form action={action} className="mt-8 flex flex-col gap-4">
+    <form {...keep} className="mt-8 flex flex-col gap-4">
       <input name="token" type="hidden" value={token} />
       <Field hint="Mínimo 8 caracteres." label="Contraseña nueva">
         <PasswordInput autoComplete="new-password" minLength={8} name="password" required />

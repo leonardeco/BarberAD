@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { saveTemplatesAction } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
 import type { Templates } from "@/server/reminders";
+import { useKeepTyped } from "@/components/keep-typed";
 
 const fields: { name: keyof Templates; label: string; hint: string }[] = [
   { name: "reminder", label: "Recordatorio de la cita", hint: "Usa {nombre}, {fecha}, {hora}, {servicio}, {barbero}, {barberia} y {cancelar}." },
@@ -13,8 +14,9 @@ const fields: { name: keyof Templates; label: string; hint: string }[] = [
 
 export function TemplatesForm({ templates }: { templates: Templates }) {
   const [state, action, pending] = useActionState(saveTemplatesAction, null);
+  const keep = useKeepTyped(action, state, false);
   return (
-    <form action={action} className={`${cardClass} flex flex-col gap-4 p-4`}>
+    <form {...keep} className={`${cardClass} flex flex-col gap-4 p-4`}>
       {fields.map((field) => (
         <Field key={field.name} hint={field.hint} label={field.label}>
           <textarea

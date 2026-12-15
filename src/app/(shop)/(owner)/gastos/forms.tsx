@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createAdvanceAction, createExpenseAction, voidOutflowAction, type OutflowState } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass, quietButtonClass } from "@/components/ui";
+import { useKeepTyped } from "@/components/keep-typed";
 
 // Al guardar bien, el formulario queda limpio para el siguiente.
 function useClearOnSave(state: OutflowState) {
@@ -15,6 +16,7 @@ function useClearOnSave(state: OutflowState) {
 
 export function ExpenseForm({ categories, today }: { categories: [string, string][]; today: string }) {
   const [state, action, pending] = useActionState(createExpenseAction, null);
+  const keep = useKeepTyped(action, state, true);
   const form = useClearOnSave(state);
   return (
     <details className={`${cardClass} group p-4`}>
@@ -23,7 +25,7 @@ export function ExpenseForm({ categories, today }: { categories: [string, string
         <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
         <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
       </summary>
-      <form action={action} className="mt-3 flex flex-col gap-4" ref={form}>
+      <form {...keep} className="mt-3 flex flex-col gap-4" ref={form}>
         <div className="grid gap-4 min-[420px]:grid-cols-2">
           <Field label="Tipo">
             <select className={inputClass} name="category">
@@ -55,6 +57,7 @@ export function ExpenseForm({ categories, today }: { categories: [string, string
 
 export function AdvanceForm({ barbers }: { barbers: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createAdvanceAction, null);
+  const keep = useKeepTyped(action, state, true);
   const form = useClearOnSave(state);
   return (
     <details className={`${cardClass} group p-4`}>
@@ -63,7 +66,7 @@ export function AdvanceForm({ barbers }: { barbers: { id: string; name: string }
         <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
         <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
       </summary>
-      <form action={action} className="mt-3 flex flex-col gap-4" ref={form}>
+      <form {...keep} className="mt-3 flex flex-col gap-4" ref={form}>
         <div className="grid gap-4 min-[420px]:grid-cols-2">
           <Field label="Barbero">
             <select className={inputClass} name="memberId">
@@ -93,6 +96,7 @@ export function AdvanceForm({ barbers }: { barbers: { id: string; name: string }
 export function VoidOutflow({ id, kind }: { id: string; kind: "expense" | "advance" }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(voidOutflowAction, null);
+  const keep = useKeepTyped(action, state, false);
   if (!open) {
     return (
       <button className="min-h-12 cursor-pointer text-sm text-[#94A3B8]" onClick={() => setOpen(true)} type="button">
@@ -101,7 +105,7 @@ export function VoidOutflow({ id, kind }: { id: string; kind: "expense" | "advan
     );
   }
   return (
-    <form action={action} className="mt-2 flex flex-col gap-2">
+    <form {...keep} className="mt-2 flex flex-col gap-2">
       <input name="id" type="hidden" value={id} />
       <input name="kind" type="hidden" value={kind} />
       <input aria-label="Motivo de la anulación" className={inputClass} maxLength={120} name="reason" placeholder="¿Por qué lo anulas?" required />
