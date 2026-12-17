@@ -29,15 +29,21 @@ function logoUrl(shopId: string, version: string | number) {
   return `/foto/l/${shopId}?v=${version}`;
 }
 
-// La foto de quien está conectado: cada quien cambia solo la suya, también el dueño.
-export async function saveMemberPhoto(ctx: ShopContext, bytes: Uint8Array) {
+// Cada quien pone su foto, también el dueño. El dueño además puede ponerla o cambiarla a cualquiera de su equipo.
+export async function saveMemberPhoto(ctx: ShopContext, bytes: Uint8Array, memberId: string = ctx.memberId) {
+  if (!uuid.test(memberId)) throw new ShopError("Esa persona no existe.");
+  if (memberId !== ctx.memberId && ctx.role !== "owner") throw new ShopError("Solo el dueño puede cambiar la foto de otra persona.");
   checkJpeg(bytes);
   try {
-    await withShop(ctx, (tx) => tx`
-      insert into member_photos (member_id, shop_id, image)
-      values (${ctx.memberId}::uuid, ${ctx.shopId}::uuid, ${Buffer.from(bytes)}::bytea)
-      on conflict (member_id) do update set image = excluded.image, updated_at = now()
-    `);
+    await withShop(ctx, async (tx) => {
+      const [member] = await tx`select 1 from shop_members where id = ${memberId}::uuid and shop_id = ${ctx.shopId}::uuid`;
+      if (!member) throw new ShopError("Esa persona no existe.");
+      await tx`
+        insert into member_photos (member_id, shop_id, image)
+        values (${memberId}::uuid, ${ctx.shopId}::uuid, ${Buffer.from(bytes)}::bytea)
+        on conflict (member_id) do update set image = excluded.image, updated_at = now()
+      `;
+    });
   } catch (error) {
     guard(error);
   }

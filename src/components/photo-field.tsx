@@ -54,6 +54,7 @@ export function PhotoField({
   name,
   src,
   logo = false,
+  memberId,
   save,
   remove,
 }: {
@@ -62,6 +63,8 @@ export function PhotoField({
   name: string;
   src: string | null;
   logo?: boolean;
+  // Cuando el dueño cambia la foto de otra persona del equipo.
+  memberId?: string;
   save: PhotoAction;
   remove: PhotoAction;
 }) {
@@ -83,6 +86,7 @@ export function PhotoField({
       setPreview(URL.createObjectURL(blob));
       const data = new FormData();
       data.append("photo", blob, "foto.jpg");
+      if (memberId) data.append("memberId", memberId);
       startTransition(() => saveAction(data));
     } catch {
       setProblem("No pudimos leer esa imagen. Prueba con otra.");
@@ -103,6 +107,7 @@ export function PhotoField({
           <input accept="image/*" aria-label={`Elegir ${title.toLowerCase()}`} className="hidden" disabled={saving} onChange={choose} type="file" />
         </label>
         <form action={removeAction} onSubmit={() => setPreview(null)}>
+          {memberId ? <input name="memberId" type="hidden" value={memberId} /> : null}
           <button className={`${quietButtonClass} w-full`} disabled={!shown || removing} type="submit">
             <Trash2 aria-hidden="true" size={18} />
             Quitar

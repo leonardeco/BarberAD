@@ -187,6 +187,21 @@ export async function resetMemberPassword(ctx: ShopContext, memberId: string, pa
   }
 }
 
+// Cambia el correo con el que entra un barbero. Sus sesiones se cierran: entra de nuevo con el correo nuevo.
+export async function changeMemberEmail(ctx: ShopContext, memberId: string, email: string) {
+  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede cambiar el correo del equipo.");
+  const clean = cleanEmail(email);
+  try {
+    await appDb()`
+      select app_change_member_email(${ctx.userId}::uuid, ${ctx.shopId}::uuid, ${memberId}::uuid, ${clean})
+    `;
+  } catch (error) {
+    const message = messageFromDatabase(error);
+    if (message) throw new ShopError(message);
+    throw error;
+  }
+}
+
 export async function memberEmails(ctx: ShopContext) {
   if (ctx.role !== "owner") return new Map<string, string>();
   const rows = await appDb()<{ member_id: string; email: string }[]>`

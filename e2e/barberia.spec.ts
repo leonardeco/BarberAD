@@ -590,7 +590,7 @@ test("17. el barbero entra, cobra lo suyo y no ve lo del dueño", async () => {
 test("18. cambia comisión y contraseña del barbero, lo desactiva y lo reactiva", async () => {
   await admin.goto("/equipo");
   const fila = tarjeta(admin, camilo.correo);
-  await abrir(fila, "Comisión y contraseña");
+  await abrir(fila, "Editar");
   await campo(fila, "commissionPercent").fill("60");
   await boton(fila, "Guardar comisión").click();
   await expect(fila.getByRole("status").filter({ hasText: "Comisión actualizada" })).toBeVisible();
@@ -604,8 +604,10 @@ test("18. cambia comisión y contraseña del barbero, lo desactiva y lo reactiva
   await expect(barbero.getByRole("heading", { name: "Mi panel" })).toBeVisible();
 
   const julian = tarjeta(admin, "julian@elfilo.test");
-  await abrir(julian, "Comisión y contraseña");
-  await boton(julian, "Desactivar barbero").click();
+  await abrir(julian, "Editar");
+  await boton(julian, "Finalizar contrato").click();
+  await expect(julian, "a Julián no se le debe nada").toContainText("no se le debe nada");
+  await boton(julian, "Sí, finalizar contrato").click();
   await expect(julian).toContainText("inactivo");
   await boton(julian, "Reactivar barbero").click();
   await expect(julian).not.toContainText("inactivo");
@@ -652,7 +654,8 @@ test("20. direcciones raras no rompen la app", async () => {
 
 // Un PNG de 1×1: el celular lo reduce y lo sube como un JPEG chico.
 const FOTO = { name: "foto.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") };
-const seccion = (page: Page, titulo: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: titulo, exact: true }) });
+const seccion = (raiz: Page | Locator, titulo: string) =>
+  raiz.locator("section").filter({ has: ("page" in raiz && typeof raiz.page === "function" ? raiz.page() : (raiz as Page)).getByRole("heading", { name: titulo, exact: true }) });
 const cargada = (img: Locator) => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
 
 test("21. fotos: cada quien sube la suya, el dueño el logo, y se ven en la página de reservas", async () => {
@@ -686,9 +689,12 @@ test("21. fotos: cada quien sube la suya, el dueño el logo, y se ven en la pág
   // El dueño ve las fotos en Equipo y puede quitar la de un barbero.
   await admin.goto("/equipo");
   const fila = tarjeta(admin, camilo.correo);
-  await expect(fila.locator("img")).toBeVisible();
+  await expect(fila.locator("img").first()).toBeVisible();
+  await abrir(fila, "Editar");
   await revisar(admin, "36-equipo-fotos");
-  await boton(fila, "Quitar su foto").click();
+  const fotoDeCamilo = seccion(fila, "Foto de Camilo");
+  await boton(fotoDeCamilo, "Quitar").click();
+  await expect(fotoDeCamilo.getByRole("status")).toContainText("Foto quitada");
   await expect(fila.locator("img")).toHaveCount(0);
   await barbero.goto("/cuenta");
   await expect(barbero.getByRole("link", { name: "Mi cuenta" }).locator("img")).toHaveCount(0);
@@ -700,4 +706,50 @@ test("21. fotos: cada quien sube la suya, el dueño el logo, y se ven en la pág
   await expect(seccion(admin, "Logo de la barbería").getByRole("status")).toContainText("Logo quitado");
   await cliente.goto(`/r/${tienda.slug}`);
   await expect(cliente.locator("header img")).toHaveCount(0);
+});
+
+test("22. el dueño edita un barbero: nombre, correo, foto y finalizar contrato", async () => {
+  await admin.goto("/equipo");
+  const pedro = tarjeta(admin, "pedro@elfilo.test");
+  await abrir(pedro, "Editar");
+
+  // Un correo que ya existe no se acepta, y lo escrito se queda.
+  const datos = pedro.locator("form").filter({ hasText: "Sus datos" });
+  await campo(datos, "displayName").fill("Pedro Pérez");
+  await campo(datos, "email").fill(camilo.correo);
+  await boton(datos, "Guardar datos").click();
+  await expect(datos.getByRole("alert")).toContainText("ya está registrado");
+  await expect(campo(datos, "displayName")).toHaveValue("Pedro Pérez");
+
+  await campo(datos, "email").fill("pedro.perez@elfilo.test");
+  await boton(datos, "Guardar datos").click();
+  // La tarjeta se actualiza sola con el correo y el nombre nuevos.
+  const editado = tarjeta(admin, "pedro.perez@elfilo.test");
+  await expect(editado).toContainText("Pedro Pérez");
+  await expect(tarjeta(admin, "pedro@elfilo.test")).toHaveCount(0);
+
+  // El dueño le pone la foto.
+  // El editor sigue abierto después de guardar.
+  const foto = seccion(editado, "Foto de Pedro Pérez");
+  await foto.locator("input[type=file]").setInputFiles(FOTO);
+  await expect(foto.getByRole("status")).toContainText("Foto guardada");
+  await expect(editado.locator("img").first()).toBeVisible();
+
+  // A Camilo se le debe lo de su último cobro: avisa y manda a Liquidar antes de finalizar.
+  const camiloFila = tarjeta(admin, camilo.correo);
+  await abrir(camiloFila, "Editar");
+  await boton(camiloFila, "Finalizar contrato").click();
+  await expect(camiloFila).toContainText("se le deben");
+  await expect(camiloFila).toContainText(pesos(7500));
+  await expect(camiloFila.getByRole("link", { name: "Ir a Liquidar" })).toHaveAttribute("href", "/liquidar");
+  await revisar(admin, "37-finalizar-contrato");
+  await boton(camiloFila, "Todavía no").click();
+  await expect(camiloFila).not.toContainText("inactivo");
+
+  // A Pedro no se le debe nada: se finaliza y se puede reactivar.
+  await boton(editado, "Finalizar contrato").click();
+  await boton(editado, "Sí, finalizar contrato").click();
+  await expect(editado).toContainText("inactivo");
+  await boton(editado, "Reactivar barbero").click();
+  await expect(editado).not.toContainText("inactivo");
 });

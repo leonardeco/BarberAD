@@ -136,6 +136,18 @@ export async function reactivateMember(ctx: ShopContext, memberId: string) {
   }
 }
 
+// El nombre se cambia en la persona, así que se ve nuevo también en los cobros y reportes de antes.
+export async function renameMember(ctx: ShopContext, memberId: string, name: string) {
+  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede cambiar el nombre del equipo.");
+  const clean = cleanName(name, "el nombre del barbero");
+  const rows = await withShop(ctx, (tx) => tx`
+    update shop_members set display_name = ${clean}
+    where id = ${memberId}::uuid and shop_id = ${ctx.shopId}::uuid and role = 'barber'
+    returning id
+  `);
+  if (!rows[0]) throw new ShopError("Ese barbero no existe.");
+}
+
 export async function updateCommission(ctx: ShopContext, memberId: string, percent: number) {
   if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede cambiar comisiones.");
   checkCommission(percent);

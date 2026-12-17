@@ -32,13 +32,16 @@ async function readImage(formData: FormData) {
 export async function saveMemberPhotoAction(_prev: PhotoState, formData: FormData): Promise<PhotoState> {
   const ctx = await getShopContext();
   if (!ctx) return { ok: false, message: "Tu sesión venció. Entra de nuevo." };
-  return run(async () => saveMemberPhoto(ctx, await readImage(formData)), "Foto guardada.");
+  // Sin memberId es la foto propia; con él, el dueño cambia la de alguien de su equipo.
+  const memberId = String(formData.get("memberId") ?? "") || undefined;
+  return run(async () => saveMemberPhoto(ctx, await readImage(formData), memberId), "Foto guardada.");
 }
 
-export async function removeMemberPhotoAction(_prev: PhotoState, _formData: FormData): Promise<PhotoState> {
+export async function removeMemberPhotoAction(_prev: PhotoState, formData: FormData): Promise<PhotoState> {
   const ctx = await getShopContext();
   if (!ctx) return { ok: false, message: "Tu sesión venció. Entra de nuevo." };
-  return run(() => removeMemberPhoto(ctx), "Foto quitada.");
+  const memberId = String(formData.get("memberId") ?? "") || undefined;
+  return run(() => removeMemberPhoto(ctx, memberId), "Foto quitada.");
 }
 
 export async function saveLogoAction(_prev: PhotoState, formData: FormData): Promise<PhotoState> {
@@ -51,16 +54,4 @@ export async function removeLogoAction(_prev: PhotoState, _formData: FormData): 
   const ctx = await getShopContext();
   if (!ctx) return { ok: false, message: "Tu sesión venció. Entra de nuevo." };
   return run(() => removeShopLogo(ctx), "Logo quitado.");
-}
-
-// El dueño quita la foto de alguien de su equipo (desde Equipo).
-export async function removeTeamPhotoAction(formData: FormData) {
-  const ctx = await getShopContext();
-  if (!ctx) return;
-  try {
-    await removeMemberPhoto(ctx, String(formData.get("memberId") ?? ""));
-  } catch (error) {
-    if (!(error instanceof ShopError)) throw error;
-  }
-  refresh();
 }

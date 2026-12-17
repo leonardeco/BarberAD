@@ -67,6 +67,7 @@ test("fotos y logo: cada quien la suya, el dueño el logo, y lo público solo de
       /row-level security/i,
       "la base no deja escribir la foto de otro",
     );
+    await assert.rejects(() => photos.saveMemberPhoto(camilo, jpeg(), owner.memberId), /Solo el dueño/, "ni subir la de otro");
     await assert.rejects(() => photos.removeMemberPhoto(camilo, owner.memberId), /Solo el dueño/);
     await assert.rejects(() => photos.removeMemberPhoto(camilo, "no-es-un-id"), /no existe/);
     assert.ok(await photos.readMemberPhoto(owner.memberId), "la del dueño sigue ahí");
