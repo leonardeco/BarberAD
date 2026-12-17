@@ -65,7 +65,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Stat label="Activas (7 días)" value={o.shops.active7} detail={`${pct(o.shops.active7, o.shops.total)} del total · ${o.shops.active30} en 30 días`} />
         <Stat label="Cobrado en 30 días" value={formatCop(o.sales.last30.charged)} detail={`${o.sales.last30.cuts} cortes · hoy ${formatCop(o.sales.today.charged)}`} />
         <Stat label="Usuarios" value={o.users.total} detail={`${o.users.barbers} barberos · ${o.users.google} con Google`} />
-        <Stat label="Plan Pro" value={o.shops.pro} detail={o.shops.proExpiring7 ? `${o.shops.proExpiring7} vencen esta semana` : `${pct(o.shops.pro, o.shops.total)} de las barberías`} />
+        <Stat label="Plan pagado" value={o.shops.pro} detail={o.shops.proExpiring7 ? `${o.shops.proExpiring7} vencen esta semana` : `${pct(o.shops.pro, o.shops.total)} de las barberías`} />
         <Stat label="Ingresos (30 días)" value={formatCop(o.billing.revenue30)} detail={`${formatCop(o.billing.revenueTotal)} en total · ${o.billing.approved} pagos`} />
         <Stat label="Reservas en línea (30 días)" value={o.appointments.online30} detail={`${o.appointments.total30} citas en total`} />
         <Stat label="No vinieron (30 días)" value={pct(o.appointments.noShow30, finished)} detail={`${o.appointments.noShow30} de ${finished} citas · ${o.appointments.cancelledByClient30} canceladas por el cliente`} />
@@ -126,7 +126,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       shop.pro ? "bg-[#D97706]/20 text-[#FBBF24]" : "bg-white/10 text-[#CBD5E1]"
                     }`}
                   >
-                    {shop.pro ? `Pro hasta ${shop.planUntil}` : "Gratis"}{shop.grants ? " · cortesía" : ""}
+                    {shop.pro ? `Pagado hasta ${shop.planUntil}` : "Sin pago"}{shop.grants ? " · cortesía" : ""}
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-[#94A3B8]">

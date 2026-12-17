@@ -61,7 +61,7 @@ export async function grantProAction(_prev: GrantState, formData: FormData): Pro
   try {
     const until = await grantPro(ctx, String(formData.get("shopId") ?? ""), Number(formData.get("months")), String(formData.get("note") ?? ""));
     revalidatePath("/admin");
-    return { ok: true, message: `Listo: Pro de cortesía hasta el ${until}.` };
+    return { ok: true, message: `Listo: plan de cortesía hasta el ${until}.` };
   } catch (error) {
     if (error instanceof ShopError) return { ok: false, message: error.message };
     throw error;
@@ -89,7 +89,7 @@ export async function createCourtesyShopAction(_prev: CourtesyState, formData: F
   try {
     const result = await createCourtesyShop(ctx, { ...values, months: Number(formData.get("months")) });
     revalidatePath("/admin");
-    return { ok: true, message: `Barbería creada con Pro de cortesía hasta el ${result.until}.`, email: result.email, code: result.code };
+    return { ok: true, message: `Barbería creada con plan de cortesía hasta el ${result.until}.`, email: result.email, code: result.code };
   } catch (error) {
     if (error instanceof ShopError) return { ok: false, message: error.message, values };
     throw error;

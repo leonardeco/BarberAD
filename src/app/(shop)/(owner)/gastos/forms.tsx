@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { createAdvanceAction, createExpenseAction, voidOutflowAction, type OutflowState } from "./actions";
+import { createAdvanceAction, createExpenseAction, saveFixedCostsAction, voidOutflowAction, type OutflowState } from "./actions";
 import { Field, Notice, buttonClass, cardClass, inputClass, quietButtonClass } from "@/components/ui";
 import { useKeepTyped } from "@/components/keep-typed";
 
@@ -12,6 +12,31 @@ function useClearOnSave(state: OutflowState) {
     if (state?.ok) form.current?.reset();
   }, [state]);
   return form;
+}
+
+export function FixedCostsForm({ rent, utilities }: { rent: number; utilities: number }) {
+  const [state, action, pending] = useActionState(saveFixedCostsAction, null);
+  const keep = useKeepTyped(action, state, false);
+  return (
+    <form {...keep} className={`${cardClass} flex flex-col gap-4 p-4`}>
+      <div>
+        <h2 className="font-semibold">Arriendo y servicios</h2>
+        <p className="text-sm text-[#CBD5E1]">Lo que pagas cada mes. Se resta solo en los reportes, sin anotarlo mes a mes.</p>
+      </div>
+      <div className="grid gap-4 min-[420px]:grid-cols-2">
+        <Field label="Arriendo al mes">
+          <input className={`${inputClass} tabular-nums`} defaultValue={rent || ""} inputMode="numeric" name="rent" placeholder="800000" />
+        </Field>
+        <Field label="Servicios al mes" hint="Luz, agua, internet.">
+          <input className={`${inputClass} tabular-nums`} defaultValue={utilities || ""} inputMode="numeric" name="utilities" placeholder="250000" />
+        </Field>
+      </div>
+      {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
+      <button className={buttonClass} disabled={pending} type="submit">
+        {pending ? "Guardando…" : "Guardar"}
+      </button>
+    </form>
+  );
 }
 
 export function ExpenseForm({ categories, today }: { categories: [string, string][]; today: string }) {

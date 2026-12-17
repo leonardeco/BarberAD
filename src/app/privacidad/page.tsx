@@ -47,7 +47,7 @@ export default function PrivacyPage() {
         <li>Agendar, recordar, confirmar y cancelar citas, y registrar los cobros, las comisiones y los reportes de la barbería.</li>
         <li>Enviar al cliente mensajes sobre su cita y, si la barbería lo decide, invitaciones a volver a reservar.</li>
         <li>Enviar correos necesarios para el servicio, como la recuperación de la contraseña.</li>
-        <li>Cobrar la suscripción del plan Pro a través de la pasarela de pagos.</li>
+        <li>Cobrar la suscripción del plan a través de la pasarela de pagos.</li>
         <li>Mantener la seguridad, prevenir fraudes y cumplir obligaciones legales.</li>
       </ul>
 

@@ -3,7 +3,7 @@ import test from "node:test";
 
 process.env.PG_DATABASE = "barberad_test";
 
-test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y comisión por producto", async () => {
+test("inventario: ventas que descuentan, anulaciones que devuelven, comisión por producto e insumos que son gasto", async () => {
   const { ensureLocalPostgres } = await import("./local-postgres.ts");
   const { adminUrl } = await import("./database-url.ts");
   const { migrate } = await import("./migrate.ts");
@@ -27,11 +27,8 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
     const camilo = (await auth.contextForUser(row.id))!;
     const wax = { name: "Cera mate", brand: "Rolda", salePrice: 25000, costPrice: 15000, minStock: 2, commissionPercent: 10, stock: 5 };
 
-    // Plan Gratis: no se puede crear ni vender.
-    await assert.rejects(() => inventory.createProduct(owner, wax), /plan Pro/);
     assert.deepEqual(await inventory.sellableProducts(owner), []);
 
-    await admin`update shops set plan_until = now() + interval '30 days' where id = ${owner.shopId}::uuid`;
     await assert.rejects(() => inventory.createProduct(camilo, wax), /Solo el dueño/);
     await assert.rejects(() => inventory.createProduct(owner, { ...wax, salePrice: -1 }), /entero de pesos/);
     const waxId = (await inventory.createProduct(owner, wax))!;
@@ -158,21 +155,48 @@ test("inventario: solo Pro, ventas que descuentan, anulaciones que devuelven y c
       /Vuelve a empezarla/,
     );
 
-    // Pro vencido: los productos se quedan, pero no se venden ni se editan.
-    await admin`update shops set plan_until = now() - interval '1 day' where id = ${owner.shopId}::uuid`;
     assert.equal((await inventory.listProducts(owner)).length, 3);
-    assert.deepEqual(await inventory.sellableProducts(camilo), []);
-    await assert.rejects(
-      () => shop.sellProducts(camilo, { items: [{ productId: waxId, qty: 1 }], paymentMethod: "cash", clientKey: crypto.randomUUID() }),
-      /plan Pro/,
-    );
-    await assert.rejects(() => inventory.moveStock(owner, waxId, { kind: "entrada", qty: 1, reason: "" }), /plan Pro/);
 
-    assert.equal(await inventory.lowStockCount(owner), 0, "sin Pro no avisa");
+    // Insumos: se compran y se gastan, no se venden. Cada compra es un gasto del local.
+    const expenses = await import("./expenses.ts");
+    const razor = { name: "Cuchillas", brand: "", salePrice: 5000, costPrice: 1000, minStock: 5, commissionPercent: 20, stock: 10, kind: "insumo" as const };
+    const razorId = (await inventory.createProduct(owner, razor))!;
+    const supply = (await inventory.listProducts(owner)).find((p) => p.id === razorId)!;
+    assert.equal(supply.kind, "insumo");
+    assert.equal(supply.salePrice, 0, "un insumo no tiene precio de venta");
+    assert.equal(supply.commissionPercent, null, "ni comisión");
+    assert.ok(!(await inventory.sellableProducts(camilo)).some((p) => p.id === razorId), "no aparece para vender");
+    await assert.rejects(
+      () => shop.sellProducts(camilo, { items: [{ productId: razorId, qty: 1 }], paymentMethod: "cash", clientKey: crypto.randomUUID() }),
+      /ya no está disponible/,
+    );
+    await assert.rejects(
+      () => admin`
+        insert into product_sales (shop_id, member_id, sale_key, business_date, product_id, product_name, qty, unit_price, unit_cost, total,
+                                   commission_percent, commission_amount, currency, payment_method)
+        values (${owner.shopId}::uuid, ${owner.memberId}::uuid, ${crypto.randomUUID()}::uuid, current_date, ${razorId}::uuid, 'Cuchillas', 1, 0, 0, 0, 0, 0, 'COP', 'cash')
+      `,
+      /product_not_for_sale/,
+      "la base también rechaza vender un insumo",
+    );
+    await inventory.updateProduct(owner, razorId, { ...razor, salePrice: 9000, active: true });
+    assert.equal((await inventory.listProducts(owner)).find((p) => p.id === razorId)!.salePrice, 0, "editar tampoco le pone precio");
+
+    const purchases = async () => (await expenses.listOutflows(owner)).expenses.filter((e) => e.description.startsWith("Compra de Cuchillas"));
+    assert.equal((await purchases()).length, 0, "las existencias iniciales no son un gasto");
+    await inventory.moveStock(owner, razorId, { kind: "entrada", qty: 4, reason: "", unitCost: 1200 });
+    const [purchase] = await purchases();
+    assert.equal(purchase.amount, 4800, "4 unidades a $1.200");
+    assert.equal(purchase.category, "insumos");
+    await inventory.moveStock(owner, razorId, { kind: "uso_interno", qty: 2, reason: "afeitado" });
+    await inventory.moveStock(owner, waxId, { kind: "entrada", qty: 1, reason: "", unitCost: 15000 });
+    assert.equal((await purchases()).length, 1, "usarlo o comprar un producto de venta no es gasto");
+    const hoy = await shopToday(owner);
+    assert.equal((await reports.shopReport(owner, hoy, hoy)).totals.expenses, 4800, "la compra entra a los gastos del reporte");
 
     // Eliminar saca el producto pero conserva sus ventas; los movimientos no se borran.
     await inventory.deleteProduct(owner, oilId);
-    assert.equal((await inventory.listProducts(owner)).length, 2);
+    assert.equal((await inventory.listProducts(owner)).length, 3, "quedan la cera, el último y las cuchillas");
     await assert.rejects(() => admin`delete from stock_movements`);
     await assert.rejects(() => admin`update product_sales set total = 0`);
   } finally {

@@ -4,7 +4,8 @@ import { formatCop } from "./money";
 import type { ShopContext } from "./types";
 import { isDay, isUuid } from "./agenda";
 
-// Gastos del local y vales al barbero (plan Pro). No se editan: se anulan con motivo.
+// Gastos del local y vales al barbero. No se editan: se anulan con motivo.
+// Además, lo que se paga fijo cada mes de arriendo y de servicios (shop_fixed_costs).
 
 export const expenseCategories = {
   arriendo: "Arriendo",
@@ -13,6 +14,9 @@ export const expenseCategories = {
   otro: "Otro",
 } as const;
 export type ExpenseCategory = keyof typeof expenseCategories;
+
+// Lo que se ofrece al anotar un gasto nuevo. Arriendo y servicios van en los costos fijos, para no contarlos dos veces.
+export const newExpenseCategories = { insumos: expenseCategories.insumos, otro: expenseCategories.otro } as const;
 
 const MAX_OUTFLOW = 100_000_000;
 
@@ -25,11 +29,6 @@ function guard(error: unknown): never {
 
 function ownerOnly(ctx: ShopContext) {
   if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede manejar gastos y vales.");
-}
-
-async function requirePro(tx: ShopTx, ctx: ShopContext) {
-  const [row] = await tx<{ pro: boolean }[]>`select app_is_pro(${ctx.shopId}::uuid) as pro`;
-  if (!row?.pro) throw new ShopError("Los gastos y los vales son del plan Pro.");
 }
 
 function amount(value: number) {
@@ -66,7 +65,6 @@ export async function createExpense(
   const description = text(input.description, "La descripción");
   try {
     await withShop(ctx, async (tx) => {
-      await requirePro(tx, ctx);
       const day = await outflowDay(tx, ctx, input.day);
       await tx`
         insert into expenses (shop_id, business_date, category, description, amount, created_by_member_id)
@@ -88,7 +86,6 @@ export async function createAdvance(
   const note = text(input.note, "La nota");
   try {
     await withShop(ctx, async (tx) => {
-      await requirePro(tx, ctx);
       // Mismo candado que la liquidación, para que no se crucen.
       const members = await tx`
         select id from shop_members
@@ -173,7 +170,6 @@ export type AdvanceRow = {
 export async function listOutflows(ctx: ShopContext) {
   ownerOnly(ctx);
   return withShop(ctx, async (tx) => {
-    const [proRow] = await tx<{ pro: boolean }[]>`select app_is_pro(${ctx.shopId}::uuid) as pro`;
     const expenses = await tx<ExpenseRow[]>`
       select e.id, e.business_date::text as day, e.category, e.description, e.amount,
              v.reason as "voidReason"
@@ -201,6 +197,39 @@ export async function listOutflows(ctx: ShopContext) {
         (select coalesce(sum(a.remaining), 0)::int from live_advances a where a.shop_id = s.id) as owed
       from shops s where s.id = ${ctx.shopId}::uuid
     `;
-    return { pro: Boolean(proRow?.pro), expenses, advances, monthExpenses: month?.expenses ?? 0, pendingAdvances: month?.owed ?? 0 };
+    const fixed = await readFixedCosts(tx, ctx);
+    return { expenses, advances, fixed, monthExpenses: month?.expenses ?? 0, pendingAdvances: month?.owed ?? 0 };
   });
+}
+
+export type FixedCosts = { rent: number; utilities: number };
+
+async function readFixedCosts(tx: ShopTx, ctx: ShopContext): Promise<FixedCosts> {
+  const [row] = await tx<FixedCosts[]>`
+    select rent, utilities from shop_fixed_costs where shop_id = ${ctx.shopId}::uuid
+  `;
+  return row ?? { rent: 0, utilities: 0 };
+}
+
+function monthly(value: number, label: string) {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_OUTFLOW) {
+    throw new ShopError(`${label} debe ser un número entero de pesos entre 0 y ${formatCop(MAX_OUTFLOW)}.`);
+  }
+  return value;
+}
+
+// Lo que se paga cada mes. En los reportes se reparte por días, así que no hace falta anotarlo mes a mes.
+export async function saveFixedCosts(ctx: ShopContext, input: FixedCosts) {
+  ownerOnly(ctx);
+  const rent = monthly(input.rent, "El arriendo");
+  const utilities = monthly(input.utilities, "Los servicios");
+  try {
+    await withShop(ctx, (tx) => tx`
+      insert into shop_fixed_costs (shop_id, rent, utilities)
+      values (${ctx.shopId}::uuid, ${rent}, ${utilities})
+      on conflict (shop_id) do update set rent = excluded.rent, utilities = excluded.utilities, updated_at = now()
+    `);
+  } catch (error) {
+    guard(error);
+  }
 }

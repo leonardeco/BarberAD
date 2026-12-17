@@ -29,7 +29,7 @@ export function GrantPro({ shopId }: { shopId: string }) {
       </div>
       {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
       <button className={`${quietButtonClass} h-12 text-sm`} disabled={pending} type="submit">
-        {pending ? "Guardando…" : "Regalar plan Pro"}
+        {pending ? "Guardando…" : "Regalar meses"}
       </button>
     </form>
   );
@@ -58,7 +58,7 @@ export function CourtesyShop() {
       ) : (
         <form action={action} className="mt-3 flex flex-col gap-3">
           <p className="text-sm text-[#CBD5E1]">
-            Crea la cuenta del dueño y su barbería con el plan Pro regalado. Él crea su contraseña con un código que verás aquí.
+            Crea la cuenta del dueño y su barbería con meses de plan regalados. Él crea su contraseña con un código que verás aquí.
           </p>
           <Field label="Nombre del dueño">
             <input className={inputClass} defaultValue={state?.values?.ownerName} maxLength={80} name="ownerName" required />
@@ -73,7 +73,7 @@ export function CourtesyShop() {
             <input className={inputClass} defaultValue={state?.values?.phone} inputMode="tel" maxLength={20} name="phone" placeholder="300 123 4567" type="tel" />
           </Field>
           <div className="grid grid-cols-[8rem_1fr] gap-3">
-            <Field label="Meses de Pro">
+            <Field label="Meses regalados">
               <MonthsSelect />
             </Field>
             <Field label="Motivo (opcional)">

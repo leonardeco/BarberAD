@@ -13,7 +13,7 @@ export function RegisterForm({ google }: { google: boolean }) {
   const [state, action, pending] = useActionState(registerAction, null);
   const keep = useKeepTyped(action, state, false);
   return (
-    <AuthFrame title="Registra tu barbería" detail="Gratis para empezar, sin tarjeta. En dos minutos tienes tu agenda y tu enlace de reservas.">
+    <AuthFrame title="Registra tu barbería" detail="Sin tarjeta para empezar. En dos minutos tienes tu agenda y tu enlace de reservas.">
       {google ? <GoogleButton /> : null}
       <form {...keep} className={`${google ? "mt-4" : "mt-8"} flex flex-col gap-4`}>
         <Field label="Tu nombre">
