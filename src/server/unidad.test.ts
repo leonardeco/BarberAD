@@ -131,3 +131,15 @@ test("los errores de la base salen como frases en español", () => {
   assert.equal(messageFromDatabase(new Error("algo inesperado")), null);
   assert.equal(new ShopError("x").name, "ShopError");
 });
+
+test("el diagnóstico del correo no muestra la clave ni el correo completo", async () => {
+  const { smtpDiagnostic } = await import("./mail.ts");
+  const clave = "abcdefghijklmnop";
+  const bien = smtpDiagnostic("lanxtechnology@gmail.com", clave);
+  assert.match(bien, /la\*\*\*@gmail\.com/);
+  assert.match(bien, /16 caracteres, 0 que no son letras minúsculas; tiene la forma/);
+  assert.ok(!bien.includes(clave) && !bien.includes("lanxtechnology"));
+  const mal = smtpDiagnostic("lanxtechnology@gmail.com", "Clave Con Espacios!");
+  assert.match(mal, /NO son 16 letras minúsculas/);
+  assert.ok(!mal.includes("Clave Con Espacios"));
+});
