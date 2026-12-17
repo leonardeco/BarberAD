@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CalendarCheck, Check } from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import { Field, Notice, buttonClass, cardClass, inputClass } from "@/components/ui";
 import type { PublicShop, Slot } from "@/server/agenda";
 import { bookAction, slotsAction } from "./actions";
@@ -38,7 +39,7 @@ function longWhen(iso: string, timezone: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function Booking({ shop, slug }: { shop: PublicShop; slug: string }) {
+export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string; photos: Record<string, string> }) {
   const [step, setStep] = useState(1);
   const [serviceId, setServiceId] = useState("");
   const [memberId, setMemberId] = useState<string | null>(null);
@@ -185,9 +186,11 @@ export function Booking({ shop, slug }: { shop: PublicShop; slug: string }) {
                 }}
                 type="button"
               >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#D97706]/20 text-sm font-semibold text-[#FBBF24]">
-                  {item.id ? item.name.charAt(0).toUpperCase() : "★"}
-                </span>
+                {item.id ? (
+                  <Avatar name={item.name} size={44} src={photos[item.id]} />
+                ) : (
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D97706]/20 text-sm font-semibold text-[#FBBF24]">★</span>
+                )}
                 <span className="font-medium">{item.name}</span>
               </button>
             ))}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Package, Crown, ShieldCheck, BarChart3, BellRing, CalendarClock, HandCoins, CalendarDays, Clock, Contact, LogOut, Menu, Plus, Receipt, Scissors, Users } from "lucide-react";
 import { endSessionAction } from "@/app/session-action";
+import { Avatar } from "./avatar";
 import { Logo, LogoMark } from "./logo";
 
 type NavLink = { href: string; label: string; icon: typeof CalendarDays; ownerOnly: boolean; mobile: "owner" | "barber" | "both" | "none" };
@@ -27,25 +28,20 @@ const links: NavLink[] = [
 
 type Item = (typeof links)[number];
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
 export function Shell({
   admin = false,
   shopName,
   personName,
+  photoUrl = null,
+  logoUrl = null,
   role,
   children,
 }: {
   admin?: boolean;
   shopName: string;
   personName: string;
+  photoUrl?: string | null;
+  logoUrl?: string | null;
   role: "owner" | "barber";
   children: React.ReactNode;
 }) {
@@ -72,9 +68,12 @@ export function Shell({
         <div className="px-3">
           <Logo size={36} />
         </div>
-        <div className="mt-6 rounded-xl bg-[#0F172A]/60 px-3 py-3">
-          <p className="text-xs uppercase tracking-wide text-[#94A3B8]">Barbería</p>
-          <p className="mt-0.5 truncate font-semibold">{shopName}</p>
+        <div className="mt-6 flex items-center gap-3 rounded-xl bg-[#0F172A]/60 px-3 py-3">
+          {logoUrl ? <Avatar name={shopName} size={40} square src={logoUrl} /> : null}
+          <div className="min-w-0">
+            <p className="text-xs uppercase tracking-wide text-[#94A3B8]">Barbería</p>
+            <p className="mt-0.5 truncate font-semibold">{shopName}</p>
+          </div>
         </div>
         <nav aria-label="Principal" className="mt-6 flex flex-col gap-1">
           {items.map((item) => (
@@ -88,7 +87,7 @@ export function Shell({
             }`}
             href="/cuenta"
           >
-            <Avatar name={personName} />
+            <Avatar name={personName} src={photoUrl} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">{personName}</span>
               <span className="block text-xs text-[#94A3B8]">{roleLabel} · Mi cuenta</span>
@@ -118,6 +117,8 @@ export function Shell({
               >
                 <ArrowLeft aria-hidden="true" size={22} />
               </button>
+            ) : logoUrl ? (
+              <Avatar name={shopName} size={40} square src={logoUrl} />
             ) : (
               <LogoMark size={32} />
             )}
@@ -127,7 +128,7 @@ export function Shell({
             </div>
           </div>
           <Link aria-label="Mi cuenta" className="inline-flex h-12 w-12 items-center justify-center" href="/cuenta">
-            <Avatar name={personName} />
+            <Avatar name={personName} src={photoUrl} />
           </Link>
         </div>
       </header>
@@ -143,14 +144,6 @@ export function Shell({
         ))}
       </nav>
     </div>
-  );
-}
-
-function Avatar({ name }: { name: string }) {
-  return (
-    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D97706]/20 text-sm font-semibold text-[#FBBF24]">
-      {initials(name)}
-    </span>
   );
 }
 

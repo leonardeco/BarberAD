@@ -649,3 +649,55 @@ test("20. direcciones raras no rompen la app", async () => {
     await revisar(cliente, `32-${ruta.slice(1)}`);
   }
 });
+
+// Un PNG de 1×1: el celular lo reduce y lo sube como un JPEG chico.
+const FOTO = { name: "foto.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") };
+const seccion = (page: Page, titulo: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: titulo, exact: true }) });
+const cargada = (img: Locator) => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
+
+test("21. fotos: cada quien sube la suya, el dueño el logo, y se ven en la página de reservas", async () => {
+  await admin.goto("/cuenta");
+  await revisar(admin, "33-cuenta-fotos");
+  await seccion(admin, "Tu foto").locator("input[type=file]").setInputFiles(FOTO);
+  await expect(seccion(admin, "Tu foto").getByRole("status")).toContainText("Foto guardada");
+  await seccion(admin, "Logo de la barbería").locator("input[type=file]").setInputFiles(FOTO);
+  await expect(seccion(admin, "Logo de la barbería").getByRole("status")).toContainText("Logo guardado");
+  await admin.goto("/hoy");
+  const avatar = admin.getByRole("link", { name: "Mi cuenta" }).locator("img");
+  await expect(avatar, "la foto reemplaza las iniciales").toBeVisible();
+  await expect.poll(() => cargada(avatar)).toBe(true);
+
+  // El barbero sube la suya, pero el logo no es suyo.
+  await barbero.goto("/cuenta");
+  await expect(barbero.getByRole("heading", { name: "Logo de la barbería" })).toHaveCount(0);
+  await seccion(barbero, "Tu foto").locator("input[type=file]").setInputFiles(FOTO);
+  await expect(seccion(barbero, "Tu foto").getByRole("status")).toContainText("Foto guardada");
+  await revisar(barbero, "34-cuenta-barbero-foto");
+
+  // El cliente ve el logo y la foto del barbero al reservar.
+  await cliente.goto(`/r/${tienda.slug}`);
+  await expect.poll(() => cargada(cliente.locator("header img").first()), { message: "logo en la página de reservas" }).toBe(true);
+  await boton(cliente, /^Corte clásico/).click();
+  const fotoCamilo = cliente.getByRole("button", { name: /Camilo$/ }).locator("img");
+  await expect(fotoCamilo).toBeVisible();
+  await expect.poll(() => cargada(fotoCamilo), { message: "foto del barbero al reservar" }).toBe(true);
+  await revisar(cliente, "35-reserva-con-fotos");
+
+  // El dueño ve las fotos en Equipo y puede quitar la de un barbero.
+  await admin.goto("/equipo");
+  const fila = tarjeta(admin, camilo.correo);
+  await expect(fila.locator("img")).toBeVisible();
+  await revisar(admin, "36-equipo-fotos");
+  await boton(fila, "Quitar su foto").click();
+  await expect(fila.locator("img")).toHaveCount(0);
+  await barbero.goto("/cuenta");
+  await expect(barbero.getByRole("link", { name: "Mi cuenta" }).locator("img")).toHaveCount(0);
+  await expect(boton(seccion(barbero, "Tu foto"), "Quitar")).toBeDisabled();
+
+  // Cada quien también puede quitar la suya, y el logo es del dueño.
+  await admin.goto("/cuenta");
+  await boton(seccion(admin, "Logo de la barbería"), "Quitar").click();
+  await expect(seccion(admin, "Logo de la barbería").getByRole("status")).toContainText("Logo quitado");
+  await cliente.goto(`/r/${tienda.slug}`);
+  await expect(cliente.locator("header img")).toHaveCount(0);
+});
