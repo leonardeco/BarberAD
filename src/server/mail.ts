@@ -20,6 +20,15 @@ function smtpConfig() {
   };
 }
 
+// Para entender un rechazo de Gmail sin mostrar la clave: su largo y si tiene la forma de una contraseña de
+// aplicación (16 letras minúsculas). Nunca incluye la clave ni el correo completo.
+export function smtpDiagnostic(user: string, pass: string) {
+  const [name = "", domain = ""] = user.split("@");
+  const odd = pass.replace(/[a-z]/g, "").length;
+  const shape = /^[a-z]{16}$/.test(pass) ? "tiene la forma de una contraseña de aplicación" : "NO son 16 letras minúsculas";
+  return `usuario ${name.slice(0, 2)}***@${domain}; clave de ${pass.length} caracteres, ${odd} que no son letras minúsculas; ${shape}`;
+}
+
 export function mailConfigured() {
   return Boolean(smtpConfig() || process.env.RESEND_API_KEY?.trim());
 }
@@ -63,7 +72,11 @@ async function deliver(message: Message, localNote: string) {
     });
     if (!response.ok) console.error(`[BarberAD] Resend respondió ${response.status}: ${(await response.text()).slice(0, 300)}`);
   } catch (error) {
-    console.error("[BarberAD] No se pudo enviar el correo:", error instanceof Error ? error.message : error);
+    console.error(
+      "[BarberAD] No se pudo enviar el correo:",
+      error instanceof Error ? error.message : error,
+      smtp ? `(${smtpDiagnostic(smtp.user, smtp.pass)})` : "",
+    );
   }
 }
 
