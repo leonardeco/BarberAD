@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Clock, MapPin, MessageCircle } from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
 import { publicShop, shopSlug, type PublicShop } from "@/server/agenda";
 import { appUrl } from "@/server/mail";
+import { publicPhotos } from "@/server/photos";
 import { getShopContext } from "@/server/session";
 import { Booking } from "./booking";
 
@@ -70,6 +72,7 @@ export default async function PublicBookingPage({ params }: Props) {
   const { slug } = await params;
   const shop = await publicShop(slug);
   if (!shop) notFound();
+  const photos = await publicPhotos(shop.id);
   const lines = scheduleLines(shop.hours);
   const wa = shop.phone ? whatsappDigits(shop.phone) : "";
   // Solo quien trabaja en esta barbería ve cómo volver; el cliente no.
@@ -89,7 +92,10 @@ export default async function PublicBookingPage({ params }: Props) {
       ) : null}
       <header className="border-b border-white/5 bg-[#1E293B]">
         <div className="mx-auto w-full max-w-xl px-4 py-6">
-          <h1 className="text-2xl font-semibold tracking-tight">{shop.name}</h1>
+          <div className="flex items-center gap-4">
+            {photos.logo ? <Avatar name={shop.name} size={64} square src={photos.logo} /> : null}
+            <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight">{shop.name}</h1>
+          </div>
           {shop.about ? <p className="mt-2 text-[#CBD5E1]">{shop.about}</p> : null}
           <div className="mt-4 flex flex-col gap-2 text-sm text-[#CBD5E1]">
             {shop.address ? (
@@ -150,7 +156,7 @@ export default async function PublicBookingPage({ params }: Props) {
             Esta barbería todavía no recibe reservas en línea.
           </p>
         ) : (
-          <Booking shop={shop} slug={slug} />
+          <Booking photos={photos.members} shop={shop} slug={slug} />
         )}
         <footer className="mt-12 flex flex-col items-center gap-2 text-xs text-[#94A3B8]">
           <span className="flex items-center gap-2">

@@ -55,7 +55,7 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 - **Gastos y vales.** El dueño escribe una vez cuánto paga de **arriendo y servicios** al mes: se resta solo en los reportes, repartido por días. Además anota los gastos sueltos y los adelantos a los barberos. Reportes muestra la ganancia real y los vales se descuentan al liquidar; si no alcanza, el resto queda para el siguiente pago. No se borran: se anulan con motivo.
 - **Cobrar a nombre de un barbero.** El dueño elige quién atendió; el cobro y la comisión quedan a nombre de ese barbero.
 - **Anular un cobro.** Si se cobró mal, el dueño lo anula desde Hoy con un motivo. El cobro no se borra: queda tachado en "Anulados hoy" y deja de contar en los reportes y la liquidación. Si venía de una cita, la cita vuelve a quedar por cobrar. No se puede anular si la comisión ya se le pagó al barbero.
-- **Mi cuenta.** Teléfono, dirección, Instagram y una descripción de la barbería, que salen en la página pública, y el cambio de contraseña.
+- **Mi cuenta.** Teléfono, dirección, Instagram y una descripción de la barbería, que salen en la página pública, y el cambio de contraseña. Cada persona del equipo, también el dueño, sube **su foto**; el dueño sube además el **logo** de la barbería y puede quitar la foto de un barbero desde Equipo. El celular reduce la imagen a un JPEG de unos 30 KB antes de subirla y se guarda en la misma base de datos (máximo 150 KB, la base rechaza lo que no sea JPEG). La foto reemplaza las iniciales en la app, y el logo y las fotos salen en la página de reservas; las imágenes son públicas y solo se sirven las de gente activa.
 
 - **Agenda.** El día de cada barbero con sus citas, quién reservó en línea, botón de WhatsApp y cancelar. Desde ahí también se agenda a mano: solo el día, la hora y el barbero son obligatorios. Sin servicio la cita ocupa 30 minutos y el servicio se elige al cobrar; sin WhatsApp no se crea ficha de cliente ni hay avisos.
 - **Enlace de reservas.** Cada barbería tiene su página pública (`/r/nombre-de-la-barberia`), con su descripción, dirección y botón de mapa, horario, WhatsApp e Instagram, y una vista previa con imagen al compartirla por WhatsApp. En ella el cliente elige servicio, barbero o "con quien esté libre", día y hora, y deja su nombre y WhatsApp. Solo ve horas libres dentro del horario, y la base de datos impide que dos citas del mismo barbero se crucen. Un mismo número puede tener máximo 3 citas pendientes.
@@ -182,6 +182,6 @@ La app corre en cualquier sitio que sirva Next.js (Vercel, Railway, Render, un V
 ## Lo que sigue
 
 - **Cobrar sin señal.** Si se va la señal, el cobro no se guarda. La clave del cobro ya permite reintentar sin duplicar; falta guardarlo en el celular y enviarlo al volver.
-- **Fotos** de la barbería y de los cortes en la página pública (necesita un servicio de almacenamiento de archivos).
+- **Fotos de los cortes** y una galería en la página pública (necesita un servicio de almacenamiento de archivos; las fotos de perfil y el logo ya están).
 - **Renovación automática** del plan (cobro recurrente con tarjeta guardada en Wompi).
 - Envío automático de los recordatorios con la API de WhatsApp Business (hoy los envía el barbero con un toque).

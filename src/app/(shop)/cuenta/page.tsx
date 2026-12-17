@@ -7,7 +7,10 @@ import { shopProfile } from "@/server/shop";
 import { shopSlug } from "@/server/agenda";
 import { appUrl } from "@/server/mail";
 import { CopyLink } from "@/components/copy-link";
+import { shellPhotos } from "@/server/photos";
+import { PhotoField } from "@/components/photo-field";
 import { PasswordForm, ProfileForm } from "./forms";
+import { removeLogoAction, removeMemberPhotoAction, saveLogoAction, saveMemberPhotoAction } from "./photo-actions";
 
 export const metadata = { title: "Mi cuenta" };
 
@@ -15,7 +18,7 @@ export default async function AccountPage() {
   const ctx = await getShopContext();
   if (!ctx) redirect("/salir");
   const profile = ctx.role === "owner" ? await shopProfile(ctx) : null;
-  const slug = await shopSlug(ctx);
+  const [slug, images] = await Promise.all([shopSlug(ctx), shellPhotos(ctx)]);
 
   return (
     <>
@@ -25,6 +28,27 @@ export default async function AccountPage() {
           <CopyLink url={`${appUrl()}/r/${slug}`} />
         </div>
       ) : null}
+      <div className="mb-4 grid gap-4 lg:grid-cols-2 lg:items-start">
+        <PhotoField
+          hint={ctx.role === "owner" ? "Se ve en tu perfil y en la página de reservas." : "Tus clientes te ven en la página de reservas."}
+          name={ctx.displayName}
+          remove={removeMemberPhotoAction}
+          save={saveMemberPhotoAction}
+          src={images.photo}
+          title="Tu foto"
+        />
+        {ctx.role === "owner" ? (
+          <PhotoField
+            hint="Sale arriba en la app y en tu página de reservas. Mejor si es cuadrado."
+            logo
+            name={ctx.shopName}
+            remove={removeLogoAction}
+            save={saveLogoAction}
+            src={images.logo}
+            title="Logo de la barbería"
+          />
+        ) : null}
+      </div>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         {profile ? <ProfileForm profile={profile} /> : null}
         <PasswordForm />
