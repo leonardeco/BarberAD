@@ -10,7 +10,7 @@ function signEvent(body: { data: unknown; timestamp: number; signature: { proper
   return createHash("sha256").update(raw).digest("hex");
 }
 
-test("planes: límites del Gratis y pago del Pro con Wompi", async () => {
+test("un solo plan: sin límites y pago con Wompi", async () => {
   const { ensureLocalPostgres } = await import("./local-postgres.ts");
   const { adminUrl } = await import("./database-url.ts");
   const { migrate } = await import("./migrate.ts");
@@ -34,10 +34,9 @@ test("planes: límites del Gratis y pago del Pro con Wompi", async () => {
     auth.addBarberAccount(owner, { email: `b${n}@plan.local`, password: "clave-segura", displayName: `Barbero ${n}`, commissionPercent: 50 });
   await addBarber(1);
   await addBarber(2);
-  await assert.rejects(() => addBarber(3), /plan Gratis permite hasta 2 barberos/);
+  await addBarber(3);
   let status = await billing.planStatus(owner);
-  assert.equal(status.pro, false);
-  assert.equal(status.barbers, 2);
+  assert.equal(status.paid, false);
 
   // Sin llaves de Wompi no se puede pagar.
   await assert.rejects(() => billing.startProCheckout(owner, 1), /todavía no están activados/);
@@ -51,7 +50,7 @@ test("planes: límites del Gratis y pago del Pro con Wompi", async () => {
       PLAN_PRO_PRICE: "29900",
       APP_URL: "https://barberad.co",
     });
-    await assert.rejects(() => billing.startProCheckout(owner, 3), /1, 6 o 12/);
+    await assert.rejects(() => billing.startProCheckout(owner, 3), /cuántos meses/);
     const url = new URL(await billing.startProCheckout(owner, 1));
     assert.equal(url.origin + url.pathname, "https://checkout.wompi.co/p/");
     const reference = url.searchParams.get("reference")!;
@@ -86,12 +85,11 @@ test("planes: límites del Gratis y pago del Pro con Wompi", async () => {
     assert.deepEqual(await billing.handleWompiEvent(event("APPROVED")), { ok: true, result: "approved" });
     assert.deepEqual(await billing.handleWompiEvent(event("APPROVED")), { ok: true, result: "already" }, "el aviso repetido no suma otro mes");
     status = await billing.planStatus(owner);
-    assert.equal(status.pro, true);
+    assert.equal(status.paid, true);
     assert.equal(status.payments[0].status, "approved");
-    await addBarber(3);
 
     // Un pago aprobado por otro monto no activa nada.
-    const url2 = new URL(await billing.startProCheckout(owner, 6));
+    const url2 = new URL(await billing.startProCheckout(owner, 1));
     const ref2 = url2.searchParams.get("reference")!;
     const mismatch = event("APPROVED", 100);
     mismatch.data.transaction.reference = ref2;
@@ -102,7 +100,7 @@ test("planes: límites del Gratis y pago del Pro con Wompi", async () => {
     Object.assign(process.env, saved);
   }
 
-  // Límite de reservas en línea del plan Gratis (otra barbería).
+  // Sin límite de reservas en línea, aunque ya tenga muchas este mes (otra barbería).
   const free = await auth.createOwnerAccount({ email: "f@plan.local", password: "clave-segura", ownerName: "Fede", shopName: "Gratis", takesAppointments: true });
   await shop.createService(free, { name: "Corte", durationMin: 30, listPrice: 20000 });
   const [service] = await shop.listServices(free, true);
@@ -124,11 +122,7 @@ test("planes: límites del Gratis y pago del Pro con Wompi", async () => {
   let day = agenda.addDays(pub.today, 1);
   while (new Date(`${day}T12:00:00Z`).getUTCDay() === 0) day = agenda.addDays(day, 1);
   const [slot] = await agenda.freeSlots({ shopId: pub.id, timezone: pub.timezone, serviceId: service.id, memberId: null, day });
-  await assert.rejects(
-    () => agenda.bookPublic({ slug, serviceId: service.id, memberId: null, startsAt: slot.startsAt, name: "Luis", phone: "3001112233" }),
-    /límite de reservas en línea/,
-  );
-  // Agendar a mano no tiene límite.
+  await agenda.bookPublic({ slug, serviceId: service.id, memberId: null, startsAt: slot.startsAt, name: "Luis", phone: "3001112233" });
   await agenda.createStaffAppointment(free, { memberId: free.memberId, serviceId: service.id, day, time: "10:00", clientName: "Luis", phone: "3001112233" });
 });
 

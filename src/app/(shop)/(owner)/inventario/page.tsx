@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Crown, Package } from "lucide-react";
-import { EmptyState, PageTitle, Stat, buttonClass, cardClass } from "@/components/ui";
-import { listProducts, shopIsPro } from "@/server/inventory";
+import { Package } from "lucide-react";
+import { EmptyState, PageTitle, Stat, cardClass } from "@/components/ui";
+import { listProducts, type Product } from "@/server/inventory";
 import { formatCop } from "@/server/money";
 import { getShopContext } from "@/server/session";
 import { ProductActions } from "./product-actions";
@@ -13,29 +12,14 @@ export const metadata = { title: "Inventario" };
 export default async function InventoryPage() {
   const ctx = await getShopContext();
   if (!ctx) redirect("/salir");
-  const [pro, products] = await Promise.all([shopIsPro(ctx), listProducts(ctx)]);
+  const products = await listProducts(ctx);
   const active = products.filter((item) => item.active);
   const low = active.filter((item) => item.stock <= item.minStock);
   const value = products.reduce((sum, item) => sum + item.stock * item.costPrice, 0);
 
   return (
     <>
-      <PageTitle title="Inventario" detail="Los productos que vendes y lo que se gasta en la silla. Las ventas descuentan solas." />
-
-      {!pro ? (
-        <section className={`${cardClass} mb-6 border-[#D97706]/40 p-5`}>
-          <p className="flex items-center gap-2 font-semibold">
-            <Crown aria-hidden="true" className="text-[#FBBF24]" size={18} /> Inventario es del plan Pro
-          </p>
-          <p className="mt-1 text-sm text-[#CBD5E1]">
-            Vende ceras, aceites y más desde Cobrar, con alerta cuando algo se acaba y la ganancia de cada producto en Reportes.
-            {products.length ? " Tus productos se guardan; vuelven a venderse cuando renueves." : ""}
-          </p>
-          <Link className={`${buttonClass} mt-4`} href="/plan">
-            Pasarme a Pro
-          </Link>
-        </section>
-      ) : null}
+      <PageTitle title="Inventario" detail="Lo que vendes y lo que se gasta en la silla. Las ventas descuentan solas y las compras de insumos cuentan como gasto." />
 
       {products.length > 0 ? (
         <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -47,17 +31,30 @@ export default async function InventoryPage() {
         </section>
       ) : null}
 
-      {pro ? <ProductForm /> : null}
+      <ProductForm />
 
+      <ProductList
+        empty="Todavía no hay productos para vender."
+        products={products.filter((item) => item.kind === "venta")}
+        title="Para vender"
+      />
+      <ProductList
+        empty="Todavía no hay insumos. Agrega cuchillas, talco, toallas y lo que gastas en la silla."
+        products={products.filter((item) => item.kind === "insumo")}
+        title="Insumos (se gastan)"
+      />
+    </>
+  );
+}
+
+function ProductList({ title, products, empty }: { title: string; products: Product[]; empty: string }) {
+  return (
+    <>
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Tus productos</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         {products.length === 0 ? (
           <div className="mt-3">
-            <EmptyState
-              icon={<Package aria-hidden="true" size={22} strokeWidth={1.75} />}
-              title="Todavía no hay productos"
-              detail={pro ? "Agrega el primero arriba con las unidades que tienes." : undefined}
-            />
+            <EmptyState icon={<Package aria-hidden="true" size={22} strokeWidth={1.75} />} title={empty} />
           </div>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
@@ -70,10 +67,10 @@ export default async function InventoryPage() {
                       <p className="truncate font-medium">{product.name}</p>
                       <p className="text-sm text-[#94A3B8]">
                         {product.brand ? `${product.brand} · ` : ""}
-                        {formatCop(product.salePrice)}
-                        {product.costPrice ? ` · costo ${formatCop(product.costPrice)}` : ""}
+                        {product.kind === "venta" ? formatCop(product.salePrice) : null}
+                        {product.costPrice ? `${product.kind === "venta" ? " · " : ""}costo ${formatCop(product.costPrice)}` : ""}
                         {product.commissionPercent !== null ? ` · comisión ${product.commissionPercent}%` : ""}
-                        {product.active ? "" : " · no disponible"}
+                        {product.active ? "" : product.kind === "venta" ? " · no disponible" : " · ya no lo uso"}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
@@ -81,7 +78,7 @@ export default async function InventoryPage() {
                       <p className={`text-xs ${isLow ? "text-[#FBBF24]" : "text-[#94A3B8]"}`}>{isLow ? "por acabarse" : "unidades"}</p>
                     </div>
                   </div>
-                  {pro ? <ProductActions product={product} /> : null}
+                  <ProductActions product={product} />
                 </li>
               );
             })}

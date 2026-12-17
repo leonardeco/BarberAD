@@ -13,9 +13,11 @@ function readProduct(formData: FormData) {
   const min = String(formData.get("minStock") ?? "").trim();
   const cost = String(formData.get("costPrice") ?? "").trim();
   return {
+    kind: formData.get("kind") === "insumo" ? ("insumo" as const) : ("venta" as const),
     name: String(formData.get("name") ?? ""),
     brand: String(formData.get("brand") ?? ""),
-    salePrice: readPesos(formData.get("salePrice")),
+    // Un insumo no se vende: el formulario no pide precio.
+    salePrice: formData.get("kind") === "insumo" ? 0 : readPesos(formData.get("salePrice")),
     costPrice: cost === "" ? 0 : readPesos(cost),
     minStock: min === "" ? 0 : readInt(min),
     commissionPercent: percent === "" ? null : readInt(percent),
@@ -52,7 +54,7 @@ export async function updateProductAction(_prev: InventoryState, formData: FormD
   return run(
     () =>
       updateProduct(ctx, String(formData.get("productId") ?? ""), {
-        ...readProduct(formData),
+        ...(({ kind: _kind, ...rest }) => rest)(readProduct(formData)),
         active: formData.get("active") === "on",
       }),
     "Cambios guardados. Las ventas pasadas no cambian.",

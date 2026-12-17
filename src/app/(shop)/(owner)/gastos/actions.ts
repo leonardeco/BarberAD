@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ShopError } from "@/server/errors";
-import { createAdvance, createExpense, voidOutflow } from "@/server/expenses";
+import { createAdvance, createExpense, saveFixedCosts, voidOutflow } from "@/server/expenses";
 import { readPesos } from "@/server/money";
 import { getShopContext } from "@/server/session";
 
@@ -36,6 +36,14 @@ export async function createExpenseAction(_prev: OutflowState, formData: FormDat
       }),
     "Gasto registrado.",
   );
+}
+
+export async function saveFixedCostsAction(_prev: OutflowState, formData: FormData): Promise<OutflowState> {
+  const ctx = await getShopContext();
+  if (!ctx) return { ok: false, message: "Tu sesión venció. Entra de nuevo." };
+  // Vacío vale 0: así se quita un costo que ya no pagas.
+  const read = (name: string) => (String(formData.get(name) ?? "").trim() === "" ? 0 : readPesos(formData.get(name)));
+  return run(() => saveFixedCosts(ctx, { rent: read("rent"), utilities: read("utilities") }), "Guardado. Se resta solo en los reportes de cada mes.");
 }
 
 export async function createAdvanceAction(_prev: OutflowState, formData: FormData): Promise<OutflowState> {

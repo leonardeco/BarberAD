@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
 import { legalEntity } from "@/server/legal";
-import { FREE_LIMITS, proPrice } from "@/server/plans";
+import { planPrice } from "@/server/plans";
 import { formatCop } from "@/server/money";
 
 export const metadata = { title: "Términos y condiciones" };
@@ -32,14 +32,10 @@ export default function TermsPage() {
       <h2>3. Planes y pagos</h2>
       <ul>
         <li>
-          <strong>Gratis:</strong> hasta {FREE_LIMITS.barbers} barberos además del dueño y {FREE_LIMITS.onlineBookingsPerMonth} reservas en
-          línea al mes, sin costo y sin tarjeta.
+          BarberAD tiene un solo plan, con todo incluido: {formatCop(planPrice())} al mes, pagado por adelantado a través de Wompi.
+          Se activa cuando la pasarela confirma el pago y no se renueva solo.
         </li>
-        <li>
-          <strong>Pro:</strong> {formatCop(proPrice())} al mes, o con descuento por 6 o 12 meses, pagado por adelantado a través de
-          Wompi. Se activa cuando la pasarela confirma el pago y no se renueva solo.
-        </li>
-        <li>Si el plan Pro vence, la cuenta vuelve al plan Gratis sin perder información.</li>
+        <li>Si el plan vence, la cuenta no se borra: tu información se conserva.</li>
         <li>Los precios pueden cambiar; el cambio no afecta los períodos ya pagados.</li>
         <li>
           Los pagos no son reembolsables, salvo en los casos que ordene la ley, incluido el derecho de retracto del Estatuto del

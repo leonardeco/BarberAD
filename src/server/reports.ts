@@ -21,6 +21,8 @@ export type Totals = {
   productCommission: number;
   // Gastos del local y lo que queda después de pagarlos. Los vales no son gasto: son comisión adelantada.
   expenses: number;
+  // La parte de los gastos que sale del arriendo y los servicios fijos de cada mes.
+  fixedCosts: number;
   netProfit: number;
 };
 
@@ -55,7 +57,7 @@ type TotalsRow = { cuts: number; charged: number; tips: number; team: number; di
 type ProductTotalsRow = { units: number; sales: number; cost: number; team: number };
 
 // Le queda a la barbería: servicios menos comisiones del equipo, más productos menos su costo y su comisión.
-function toTotals(row: TotalsRow | undefined, products: ProductTotalsRow | undefined, expenses = 0): Totals {
+function toTotals(row: TotalsRow | undefined, products: ProductTotalsRow | undefined, expenses = 0, fixedCosts = 0): Totals {
   const cuts = row?.cuts ?? 0;
   const charged = row?.charged ?? 0;
   const team = row?.team ?? 0;
@@ -69,6 +71,7 @@ function toTotals(row: TotalsRow | undefined, products: ProductTotalsRow | undef
     teamCommission: team,
     shopProfit: charged - team + productSales - productCost - productCommission,
     expenses,
+    fixedCosts,
     netProfit: charged - team + productSales - productCost - productCommission - expenses,
     averageTicket: cuts ? Math.round(charged / cuts) : 0,
     discounts: row?.discounts ?? 0,
@@ -122,7 +125,22 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
       select coalesce(sum(amount), 0)::int as total from live_expenses
       where shop_id = ${ctx.shopId}::uuid and business_date between ${a}::date and ${b}::date
     `;
-    const [spent, previousSpent] = await Promise.all([expensesQuery(from, to), expensesQuery(prevFrom, prevTo)]);
+    // Arriendo y servicios: cada día vale lo del mes dividido entre los días de ese mes.
+    const fixedQuery = (a: string, b: string) => tx<{ total: number }[]>`
+      select coalesce(round(sum(
+        (f.rent + f.utilities)::numeric
+        / extract(day from (date_trunc('month', day::timestamp) + interval '1 month' - interval '1 day'))
+      )), 0)::int as total
+      from shop_fixed_costs f,
+           lateral (select (${a}::date + i) as day from generate_series(0, ${b}::date - ${a}::date) as i) d
+      where f.shop_id = ${ctx.shopId}::uuid
+    `;
+    const [spent, previousSpent, fixed, previousFixed] = await Promise.all([
+      expensesQuery(from, to),
+      expensesQuery(prevFrom, prevTo),
+      fixedQuery(from, to),
+      fixedQuery(prevFrom, prevTo),
+    ]);
     const productMethods = await tx<{ method: "cash" | "transfer" | "card"; total: number }[]>`
       select payment_method as method, coalesce(sum(total), 0)::int as total
       from live_product_sales
@@ -226,8 +244,8 @@ export async function shopReport(ctx: ShopContext, from: string, to: string): Pr
       from,
       to,
       days,
-      totals: toTotals(current[0], currentProducts[0], spent[0]?.total),
-      previous: toTotals(previous[0], previousProducts[0], previousSpent[0]?.total),
+      totals: toTotals(current[0], currentProducts[0], (spent[0]?.total ?? 0) + (fixed[0]?.total ?? 0), fixed[0]?.total ?? 0),
+      previous: toTotals(previous[0], previousProducts[0], (previousSpent[0]?.total ?? 0) + (previousFixed[0]?.total ?? 0), previousFixed[0]?.total ?? 0),
       byMethod,
       byBarber: barbers.map(({ productMargin, ...row }) => ({ ...row, shopShare: row.charged - row.commission + productMargin })),
       byService,

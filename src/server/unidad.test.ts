@@ -125,7 +125,7 @@ test("correo de administrador: lista y enmascarado", () => {
 });
 
 test("los errores de la base salen como frases en español", () => {
-  assert.match(messageFromDatabase(new Error("plan_limit_barbers")) ?? "", /hasta 2 barberos/);
+  assert.match(messageFromDatabase(new Error("product_not_for_sale")) ?? "", /insumo/);
   assert.match(messageFromDatabase(Object.assign(new Error("duplicate key users_email_key"), { code: "23505" })) ?? "", /ya está registrado/);
   assert.match(messageFromDatabase({ code: "23P01" }) ?? "", /se acaba de ocupar/);
   assert.equal(messageFromDatabase(new Error("algo inesperado")), null);

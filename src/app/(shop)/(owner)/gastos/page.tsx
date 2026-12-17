@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Crown } from "lucide-react";
-import { PageTitle, Stat, buttonClass, cardClass } from "@/components/ui";
+import { PageTitle, Stat, cardClass } from "@/components/ui";
 import { dayLabel, shopToday } from "@/server/agenda";
-import { expenseCategories, listOutflows } from "@/server/expenses";
+import { expenseCategories, listOutflows, newExpenseCategories } from "@/server/expenses";
 import { formatCop } from "@/server/money";
 import { getShopContext } from "@/server/session";
 import { listMembers } from "@/server/shop";
-import { AdvanceForm, ExpenseForm, VoidOutflow } from "./forms";
+import { AdvanceForm, ExpenseForm, FixedCostsForm, VoidOutflow } from "./forms";
 
 export const metadata = { title: "Gastos y vales" };
 
@@ -21,34 +19,23 @@ export default async function OutflowsPage() {
     <>
       <PageTitle title="Gastos y vales" detail="Lo que gasta el local y lo que le adelantas a tu equipo." />
 
-      {!data.pro ? (
-        <section className={`${cardClass} mb-6 border-[#D97706]/40 p-5`}>
-          <p className="flex items-center gap-2 font-semibold">
-            <Crown aria-hidden="true" className="text-[#FBBF24]" size={18} /> Gastos y vales son del plan Pro
-          </p>
-          <p className="mt-1 text-sm text-[#CBD5E1]">
-            Anota arriendo, recibos e insumos para ver la ganancia real, y descuenta los vales solos al liquidar.
-            {data.expenses.length + data.advances.length ? " Lo que ya registraste se conserva." : ""}
-          </p>
-          <Link className={`${buttonClass} mt-4`} href="/plan">
-            Pasarme a Pro
-          </Link>
-        </section>
-      ) : null}
-
-      {data.expenses.length + data.advances.length > 0 ? (
-        <section className="mb-6 grid grid-cols-2 gap-3">
-          <Stat label="Gastos de este mes" value={formatCop(data.monthExpenses)} />
+      <section className="mb-6 grid grid-cols-2 gap-3">
+        <Stat
+          label="Arriendo y servicios"
+          value={formatCop(data.fixed.rent + data.fixed.utilities)}
+          detail={data.fixed.rent + data.fixed.utilities ? `Arriendo ${formatCop(data.fixed.rent)} · servicios ${formatCop(data.fixed.utilities)}` : "Escríbelos abajo"}
+        />
+        <Stat label="Otros gastos de este mes" value={formatCop(data.monthExpenses)} />
+        <div className="col-span-2">
           <Stat label="Vales por descontar" value={formatCop(data.pendingAdvances)} />
-        </section>
-      ) : null}
-
-      {data.pro ? (
-        <div className="flex flex-col gap-3">
-          <ExpenseForm categories={Object.entries(expenseCategories)} today={today} />
-          {barbers.length > 0 ? <AdvanceForm barbers={barbers} /> : null}
         </div>
-      ) : null}
+      </section>
+
+      <div className="flex flex-col gap-3">
+        <FixedCostsForm rent={data.fixed.rent} utilities={data.fixed.utilities} />
+        <ExpenseForm categories={Object.entries(newExpenseCategories)} today={today} />
+        {barbers.length > 0 ? <AdvanceForm barbers={barbers} /> : null}
+      </div>
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Vales</h2>

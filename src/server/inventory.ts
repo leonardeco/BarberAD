@@ -4,7 +4,7 @@ import { commissionAmount, wholePesos } from "./money";
 import type { PaymentMethod, ShopContext } from "./types";
 import { cleanName } from "./validation";
 
-// Inventario y venta de productos. Solo en el plan Pro. Las existencias salen de los movimientos:
+// Inventario: productos para vender e insumos que se gastan en la silla. Las existencias salen de los movimientos:
 // nadie las escribe directo, y un movimiento nunca se edita.
 
 function guard(error: unknown): never {
@@ -21,18 +21,6 @@ function ownerOnly(ctx: ShopContext) {
   if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede manejar el inventario.");
 }
 
-export async function requirePro(tx: ShopTx, ctx: ShopContext) {
-  const [row] = await tx<{ pro: boolean }[]>`select app_is_pro(${ctx.shopId}::uuid) as pro`;
-  if (!row?.pro) throw new ShopError("El inventario y la venta de productos son del plan Pro.");
-}
-
-export async function shopIsPro(ctx: ShopContext) {
-  return withShop(ctx, async (tx) => {
-    const [row] = await tx<{ pro: boolean }[]>`select app_is_pro(${ctx.shopId}::uuid) as pro`;
-    return Boolean(row?.pro);
-  });
-}
-
 function units(value: number, label: string, max = MAX_UNITS) {
   if (!Number.isInteger(value) || value < 1 || value > max) throw new ShopError(`${label} debe ser un número entero entre 1 y ${max}.`);
   return value;
@@ -47,7 +35,11 @@ function reasonText(value: string) {
 
 // ---------- Productos ----------
 
+// Un producto de venta tiene precio y comisión. Un insumo (cuchillas, talco, toallas) solo se compra y se gasta.
+export type ProductKind = "venta" | "insumo";
+
 export type ProductInput = {
+  kind?: ProductKind;
   name: string;
   brand: string;
   salePrice: number;
@@ -59,6 +51,7 @@ export type ProductInput = {
 // El barbero recibe los productos sin costo ni margen.
 export type SellableProduct = { id: string; name: string; brand: string; salePrice: number; stock: number };
 export type Product = SellableProduct & {
+  kind: ProductKind;
   costPrice: number;
   minStock: number;
   commissionPercent: number | null;
@@ -66,9 +59,13 @@ export type Product = SellableProduct & {
 };
 
 function checkProduct(input: ProductInput) {
+  const kind = input.kind ?? "venta";
+  if (kind !== "venta" && kind !== "insumo") throw new ShopError("Elige si es para vender o un insumo.");
   const name = cleanName(input.name, "el nombre del producto");
   const brand = input.brand.trim();
   if (brand.length > 60) throw new ShopError("La marca es demasiado larga (máximo 60 caracteres).");
+  // Un insumo no se vende: sin precio de venta ni comisión.
+  if (kind === "insumo") input = { ...input, salePrice: 0, commissionPercent: null };
   wholePesos(input.salePrice, "El precio de venta");
   wholePesos(input.costPrice, "El costo");
   if (!Number.isInteger(input.minStock) || input.minStock < 0 || input.minStock > MAX_UNITS) {
@@ -77,29 +74,27 @@ function checkProduct(input: ProductInput) {
   if (input.commissionPercent !== null && (!Number.isInteger(input.commissionPercent) || input.commissionPercent < 0 || input.commissionPercent > 100)) {
     throw new ShopError("La comisión debe estar entre 0 y 100.");
   }
-  return { ...input, name, brand };
+  return { ...input, kind, name, brand };
 }
 
 export async function listProducts(ctx: ShopContext): Promise<Product[]> {
   ownerOnly(ctx);
   return withShop(ctx, (tx) => tx<Product[]>`
-    select id, name, brand, sale_price as "salePrice", cost_price as "costPrice", stock,
+    select id, kind, name, brand, sale_price as "salePrice", cost_price as "costPrice", stock,
            min_stock as "minStock", commission_percent as "commissionPercent", active
     from products
     where shop_id = ${ctx.shopId}::uuid and deleted_at is null
-    order by active desc, name
+    order by kind, active desc, name
   `);
 }
 
-// Lo que se puede vender ahora: activos, con existencias, y solo si la barbería está en Pro.
+// Lo que se puede vender ahora: productos de venta activos y con existencias. Los insumos no se venden.
 export async function sellableProducts(ctx: ShopContext): Promise<SellableProduct[]> {
   return withShop(ctx, async (tx) => {
-    const [row] = await tx<{ pro: boolean }[]>`select app_is_pro(${ctx.shopId}::uuid) as pro`;
-    if (!row?.pro) return [] as SellableProduct[];
     const rows = await tx<SellableProduct[]>`
       select id, name, brand, sale_price as "salePrice", stock
       from products
-      where shop_id = ${ctx.shopId}::uuid and active and deleted_at is null and stock > 0
+      where shop_id = ${ctx.shopId}::uuid and kind = 'venta' and active and deleted_at is null and stock > 0
       order by name
     `;
     return [...rows];
@@ -111,7 +106,7 @@ export async function lowStockCount(ctx: ShopContext) {
   return withShop(ctx, async (tx) => {
     const [row] = await tx<{ low: number }[]>`
       select count(*)::int as low from products
-      where shop_id = ${ctx.shopId}::uuid and active and deleted_at is null and stock <= min_stock and app_is_pro(shop_id)
+      where shop_id = ${ctx.shopId}::uuid and active and deleted_at is null and stock <= min_stock
     `;
     return row?.low ?? 0;
   });
@@ -125,10 +120,9 @@ export async function createProduct(ctx: ShopContext, input: ProductInput & { st
   }
   try {
     return await withShop(ctx, async (tx) => {
-      await requirePro(tx, ctx);
       const [product] = await tx<{ id: string }[]>`
-        insert into products (shop_id, name, brand, sale_price, cost_price, min_stock, commission_percent)
-        values (${ctx.shopId}::uuid, ${clean.name}, ${clean.brand}, ${clean.salePrice}, ${clean.costPrice},
+        insert into products (shop_id, kind, name, brand, sale_price, cost_price, min_stock, commission_percent)
+        values (${ctx.shopId}::uuid, ${clean.kind}, ${clean.name}, ${clean.brand}, ${clean.salePrice}, ${clean.costPrice},
                 ${clean.minStock}, ${clean.commissionPercent})
         returning id
       `;
@@ -146,13 +140,17 @@ export async function createProduct(ctx: ShopContext, input: ProductInput & { st
   }
 }
 
-export async function updateProduct(ctx: ShopContext, productId: string, input: ProductInput & { active: boolean }) {
+// El tipo no se cambia: manda el que ya tiene el producto.
+export async function updateProduct(ctx: ShopContext, productId: string, input: Omit<ProductInput, "kind"> & { active: boolean }) {
   ownerOnly(ctx);
   if (!uuid.test(productId)) throw new ShopError("Ese producto no existe.");
-  const clean = checkProduct(input);
   try {
     await withShop(ctx, async (tx) => {
-      await requirePro(tx, ctx);
+      const [current] = await tx<{ kind: ProductKind }[]>`
+        select kind from products where id = ${productId}::uuid and shop_id = ${ctx.shopId}::uuid and deleted_at is null
+      `;
+      if (!current) throw new ShopError("Ese producto no existe.");
+      const clean = checkProduct({ ...input, kind: current.kind });
       const rows = await tx`
         update products
         set name = ${clean.name}, brand = ${clean.brand}, sale_price = ${clean.salePrice}, cost_price = ${clean.costPrice},
@@ -210,9 +208,8 @@ export async function moveStock(
   }
   try {
     await withShop(ctx, async (tx) => {
-      await requirePro(tx, ctx);
-      const [product] = await tx<{ name: string; stock: number }[]>`
-        select name, stock from products
+      const [product] = await tx<{ name: string; stock: number; kind: ProductKind; cost_price: number }[]>`
+        select name, stock, kind, cost_price from products
         where id = ${productId}::uuid and shop_id = ${ctx.shopId}::uuid and deleted_at is null
         for update
       `;
@@ -227,6 +224,18 @@ export async function moveStock(
       // Si la mercancía llegó a otro costo, ese es el costo de aquí en adelante.
       if (unitCost !== null) {
         await tx`update products set cost_price = ${unitCost} where id = ${productId}::uuid and shop_id = ${ctx.shopId}::uuid`;
+      }
+      // Lo que se compra de un insumo es un gasto del local, con el costo de esa compra.
+      if (input.kind === "entrada" && product.kind === "insumo") {
+        const total = qty * (unitCost ?? product.cost_price);
+        if (total > 100_000_000) throw new ShopError("Esa compra es demasiado grande. Registra menos unidades.");
+        if (total > 0) {
+          await tx`
+            insert into expenses (shop_id, business_date, category, description, amount, created_by_member_id)
+            values (${ctx.shopId}::uuid, (now() at time zone ${ctx.timezone})::date, 'insumos',
+                    ${`Compra de ${product.name} (${qty})`.slice(0, 120)}, ${total}, ${ctx.memberId}::uuid)
+          `;
+        }
       }
     });
   } catch (error) {
@@ -265,7 +274,6 @@ export async function insertSaleLines(
   },
 ): Promise<SoldLine[]> {
   if (sale.items.length === 0) return [];
-  await requirePro(tx, ctx);
   const [member] = await tx<{ role: string }[]>`
     select role from shop_members where id = ${sale.memberId}::uuid and shop_id = ${ctx.shopId}::uuid
   `;
@@ -277,7 +285,7 @@ export async function insertSaleLines(
   for (const item of [...sale.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
     const [product] = await tx<{ name: string; sale_price: number; cost_price: number; stock: number; commission_percent: number | null }[]>`
       select name, sale_price, cost_price, stock, commission_percent from products
-      where id = ${item.productId}::uuid and shop_id = ${ctx.shopId}::uuid and active and deleted_at is null
+      where id = ${item.productId}::uuid and shop_id = ${ctx.shopId}::uuid and kind = 'venta' and active and deleted_at is null
     `;
     if (!product) throw new ShopError("Ese producto ya no está disponible.");
     if (item.qty > product.stock) {

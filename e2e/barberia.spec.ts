@@ -15,6 +15,13 @@ const fecha = (dias: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(Date.now() + dias * 86_400_000));
 const hoy = fecha(0);
 const manana = fecha(1);
+// Arriendo y servicios fijos (60.000 + 40.000 al mes): en un día de reporte vale lo del mes entre los días de ese mes.
+const diasDelMes = (() => {
+  const [anio, mes] = hoy.split("-").map(Number);
+  return new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+})();
+const fijoDelDia = Math.round(100_000 / diasDelMes);
+const gastosDelDia = 10_000 + 4_800 + fijoDelDia; // recibo de la luz + compra de cuchillas + fijos
 
 // "$ 38.000" tal como lo escribe la app (el espacio puede ser de no separación). No vale "$ 38.000.000".
 const pesos = (n: number) => new RegExp(`\\$\\s?${n.toLocaleString("es-CO").replace(/\./g, "\\.")}(?!\\.\\d)`);
@@ -164,13 +171,16 @@ test("2. arma la carta: agregar, editar y eliminar servicios", async () => {
   await expect(diseno).toHaveCount(0);
 });
 
-test("3. crea el equipo y el plan Gratis frena el tercer barbero", async () => {
+test("3. crea el equipo sin tope de barberos y no borra lo escrito si hay un error", async () => {
   await agregarBarbero(admin, camilo.nombre, camilo.correo, camilo.clave, "50");
   await expect(admin.getByRole("status").filter({ hasText: "Barbero creado" })).toBeVisible();
   await agregarBarbero(admin, "Julián", "julian@elfilo.test", "clave-julian-1", "40");
   await expect(tarjeta(admin, "Julián")).toBeVisible();
   await agregarBarbero(admin, "Pedro", "pedro@elfilo.test", "clave-pedro-1", "40");
-  await expect(admin.getByRole("alert").filter({ hasText: "hasta 2 barberos" })).toBeVisible();
+  await expect(tarjeta(admin, "Pedro")).toBeVisible();
+  // Con el mismo correo la app dice que ya existe, y lo escrito se queda.
+  await agregarBarbero(admin, "Pedro", "pedro@elfilo.test", "clave-pedro-1", "40");
+  await expect(admin.getByRole("alert").filter({ hasText: "ya está registrado" })).toBeVisible();
   await expect(campo(formulario(admin, "Agregar barbero"), "email")).toHaveValue("pedro@elfilo.test");
   await revisar(admin, "04-equipo");
 });
@@ -216,7 +226,8 @@ test("5. un cliente reserva desde el enlace público", async () => {
   await boton(cliente, /Camilo$/).click();
   await boton(cliente, /Mañana/).click();
   const horas = boton(cliente, /^\d{2}:\d{2}$/);
-  await expect(horas.first()).toBeVisible();
+  // Camilo abre a las 6:00: así se sabe que ya cargó la lista de mañana y no la de hoy, que cambia con la hora.
+  await expect(horas.first()).toHaveText("06:00");
   horaCliente = (await horas.nth(8).innerText()).trim();
   await revisar(cliente, "09-reserva-hora");
   await horas.nth(8).click();
@@ -325,15 +336,17 @@ test("10. el día cuadra y un cobro mal hecho se anula", async () => {
   await expect(main).toContainText("2 cortes");
 });
 
-test("11. paga el plan Pro con Wompi (simulado) y suma un tercer barbero", async ({ request }) => {
+test("11. paga el plan con Wompi (simulado)", async ({ request }) => {
   let pago: URL | null = null;
   await admin.route("https://checkout.wompi.co/**", async (ruta) => {
     pago = new URL(ruta.request().url());
     await ruta.fulfill({ contentType: "text/html", body: "<p>Wompi de prueba</p>" });
   });
   await admin.goto("/plan");
-  await expect(admin.getByText("Estás en el plan Gratis")).toBeVisible();
-  await revisar(admin, "19-plan-gratis");
+  await expect(admin.getByText("Por ahora usas BarberAD sin pagar")).toBeVisible();
+  await expect(admin.getByText("Plan BarberAD")).toBeVisible();
+  await expect(admin.getByText("Plan Gratis")).toHaveCount(0);
+  await revisar(admin, "19-plan");
   await boton(admin, "Pagar con Wompi").click();
   await expect.poll(() => pago?.searchParams.get("reference") ?? "").toMatch(/^BAD-/);
   const referencia = pago!.searchParams.get("reference")!;
@@ -354,11 +367,8 @@ test("11. paga el plan Pro con Wompi (simulado) y suma un tercer barbero", async
 
   await admin.goto(`/plan?ref=${referencia}`);
   await expect(admin.getByText("¡Pago aprobado!")).toBeVisible();
-  await expect(admin.getByText(/Pro hasta el/)).toBeVisible();
-  await revisar(admin, "20-plan-pro");
-
-  await agregarBarbero(admin, "Pedro", "pedro@elfilo.test", "clave-pedro-1", "40");
-  await expect(admin.getByRole("status").filter({ hasText: "Barbero creado" })).toBeVisible();
+  await expect(admin.getByText(/Pagado hasta el/)).toBeVisible();
+  await revisar(admin, "20-plan-pagado");
 });
 
 test("12. inventario: crear, recibir, gastar y vender productos", async () => {
@@ -386,6 +396,29 @@ test("12. inventario: crear, recibir, gastar y vender productos", async () => {
   await expect(cera).toContainText("4unidades");
   await revisar(admin, "21-inventario");
 
+  // Un insumo se gasta en la silla: sin precio de venta, y cada compra cuenta como gasto.
+  const insumo = formulario(admin, "Agregar producto");
+  await insumo.getByText("Insumo (se gasta)").click();
+  await expect(campo(insumo, "salePrice"), "un insumo no pide precio de venta").toHaveCount(0);
+  await expect(campo(insumo, "commissionPercent")).toHaveCount(0);
+  await campo(insumo, "name").fill("Cuchillas");
+  await campo(insumo, "costPrice").fill("1000");
+  await campo(insumo, "stock").fill("10");
+  await campo(insumo, "minStock").fill("3");
+  await revisar(admin, "21b-insumo");
+  await boton(insumo, "Agregar producto").click();
+  const cuchillas = tarjeta(admin, "Cuchillas");
+  await expect(cuchillas).toContainText("10unidades");
+  await expect(admin.locator("section").filter({ has: admin.getByRole("heading", { name: "Insumos (se gastan)" }) })).toContainText("Cuchillas");
+  await expect(admin.locator("section").filter({ has: admin.getByRole("heading", { name: "Para vender" }) })).not.toContainText("Cuchillas");
+  await boton(cuchillas, "Entrada").click();
+  await campo(cuchillas, "qty").fill("4");
+  await campo(cuchillas, "unitCost").fill("1200");
+  await boton(cuchillas, "Sumar al inventario").click();
+  await expect(cuchillas).toContainText("14unidades");
+  await expect(insumo.getByText("Insumo (se gasta)"), "después de guardar, el formulario vuelve a 'Para vender'").toBeVisible();
+  await expect(campo(insumo, "salePrice")).toBeVisible();
+
   await admin.goto("/cobrar");
   await boton(admin, "Vender solo productos").click();
   const mas = boton(admin, "Agregar una unidad de Cera mate");
@@ -397,6 +430,9 @@ test("12. inventario: crear, recibir, gastar y vender productos", async () => {
   await expect(boton(admin, "Vender otro")).toBeVisible();
   await expect(admin.getByRole("main")).toContainText(pesos(50000));
   await expect(admin.getByRole("main")).toContainText(pesos(5000));
+  // Los insumos no se venden: no salen en Cobrar.
+  await boton(admin, "Vender otro").click();
+  await expect(boton(admin, "Agregar una unidad de Cuchillas")).toHaveCount(0);
 
   await admin.goto("/inventario");
   await expect(cera).toContainText("por acabarse");
@@ -404,14 +440,26 @@ test("12. inventario: crear, recibir, gastar y vender productos", async () => {
   await expect(admin.getByText("1 producto está por acabarse")).toBeVisible();
 });
 
-test("13. registra un gasto, da un vale y liquida al barbero", async () => {
+test("13. anota arriendo y servicios, un gasto, da un vale y liquida al barbero", async () => {
   await admin.goto("/gastos");
+  const fijos = formulario(admin, "Arriendo y servicios");
+  await campo(fijos, "rent").fill("60000");
+  await campo(fijos, "utilities").fill("40000");
+  await boton(fijos, "Guardar").click();
+  await expect(fijos.getByRole("status")).toContainText("Guardado");
+  await expect(admin.getByRole("main")).toContainText(pesos(100000));
+  await admin.reload();
+  await expect(campo(formulario(admin, "Arriendo y servicios"), "rent")).toHaveValue("60000");
+
   await abrir(admin, "Registrar un gasto");
   const gasto = admin.locator("form").filter({ has: boton(admin, "Guardar gasto") });
-  await campo(gasto, "amount").fill("30000");
+  await expect(campo(gasto, "category").locator("option"), "arriendo y servicios van en los costos fijos").toHaveText(["Insumos", "Otro"]);
+  await campo(gasto, "category").selectOption("otro");
+  await campo(gasto, "amount").fill("10000");
   await campo(gasto, "description").fill("Recibo de la luz");
   await boton(gasto, "Guardar gasto").click();
-  await expect(tarjeta(admin, "Recibo de la luz")).toContainText(pesos(30000));
+  await expect(tarjeta(admin, "Recibo de la luz")).toContainText(pesos(10000));
+  await expect(tarjeta(admin, "Compra de Cuchillas")).toContainText(pesos(4800));
 
   await abrir(admin, "Dar un vale a un barbero");
   const vale = admin.locator("form").filter({ has: boton(admin, "Guardar vale") });
@@ -439,7 +487,9 @@ test("14. los reportes cuadran, filtran y se descargan", async () => {
   await admin.goto("/reportes");
   const main = admin.getByRole("main");
   await expect(main).toContainText(pesos(44000)); // le queda a la barbería
-  await expect(main).toContainText(pesos(14000)); // menos gastos
+  await expect(main).toContainText(`con arriendo y servicios `); // lo fijo entra a los gastos
+  await expect(main).toContainText(pesos(fijoDelDia));
+  await expect(main).toContainText(pesos(44000 - gastosDelDia)); // ganancia real
   await revisar(admin, "25-reportes");
 
   await admin.getByRole("link", { name: "Ayer" }).click();
@@ -473,7 +523,7 @@ test("15. bloquea un día y el cliente ya no puede reservarlo ni repetir hora", 
     await boton(cliente, /Mañana/).click();
   };
   await verHoras();
-  await expect(boton(cliente, /^\d{2}:\d{2}$/).first()).toBeVisible();
+  await expect(boton(cliente, /^\d{2}:\d{2}$/).first()).toHaveText("06:00");
   await expect(boton(cliente, horaCliente)).toHaveCount(0);
 
   await admin.goto(`/agenda?dia=${manana}`);

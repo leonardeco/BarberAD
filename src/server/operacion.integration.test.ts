@@ -145,10 +145,8 @@ test("operación diaria: varios servicios, turnos sin cita, bloqueos, reprograma
     assert.equal((await slots()).length, 0);
     assert.equal((await agenda.dayAgenda(owner, agenda.addDays(target, 1))).blocks[0].allDay, true);
 
-    // ---- Gastos y vales (Pro) ----
+    // ---- Gastos y vales ----
     const rent = { category: "arriendo", description: "diciembre", amount: 5000 };
-    await assert.rejects(() => expenses.createExpense(owner, rent), /plan Pro/);
-    await admin`update shops set plan_until = now() + interval '30 days' where id = ${owner.shopId}::uuid`;
     await assert.rejects(() => expenses.createExpense(camilo, rent), /Solo el dueño/);
     await assert.rejects(() => expenses.createExpense(owner, { ...rent, amount: 0 }), /entero de pesos/);
     await assert.rejects(() => expenses.createExpense(owner, { ...rent, day: agenda.addDays(day, 1) }), /no puede ser después de hoy/);
@@ -203,12 +201,11 @@ test("operación diaria: varios servicios, turnos sin cita, bloqueos, reprograma
     await shop.reactivateMember(owner, diego.memberId);
     assert.equal((await login())?.memberId, diego.memberId);
     await auth.authenticate("g@o.local", "clave-segura");
-    // En el plan Gratis no pasan de 2 barberos activos, tampoco reactivando.
+    // Un solo plan: no hay tope de barberos, tampoco al reactivar.
     await shop.deactivateMember(owner, diego.memberId);
     await barber("t@o.local", "Teo", 50);
-    await admin`update shops set plan_until = now() - interval '1 day' where id = ${owner.shopId}::uuid`;
-    await assert.rejects(() => shop.reactivateMember(owner, diego.memberId), /hasta 2 barberos/);
-    assert.equal(await login(), null);
+    await shop.reactivateMember(owner, diego.memberId);
+    assert.equal((await login())?.memberId, diego.memberId);
   } finally {
     await admin.end();
   }

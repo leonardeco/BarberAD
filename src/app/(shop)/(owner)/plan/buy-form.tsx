@@ -12,7 +12,8 @@ export function BuyForm({ options, enabled }: { options: Option[]; enabled: bool
   const keep = useKeepTyped(action, state, false);
   return (
     <form {...keep} className="flex flex-col gap-3">
-      {options.map((option, index) => (
+      {options.length === 1 ? <input name="months" type="hidden" value={options[0].months} /> : null}
+      {options.length === 1 ? null : options.map((option, index) => (
         <label key={option.months} className={`${cardClass} flex cursor-pointer items-center gap-3 p-4 has-[:checked]:border-[#D97706]`}>
           <input className="h-5 w-5 accent-[#D97706]" defaultChecked={index === 0} name="months" type="radio" value={option.months} />
           <span className="flex-1">

@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { appDb, withShop } from "./db";
 import { ShopError } from "./errors";
 import { appUrl } from "./mail";
-import { FREE_LIMITS, proTotal } from "./plans";
+import { planTotal } from "./plans";
 import type { ShopContext } from "./types";
 
 // Cobro del plan con el checkout web de Wompi (Colombia). Se activa con WOMPI_PUBLIC_KEY,
@@ -18,21 +18,16 @@ export function integritySignature(reference: string, amountCents: number, curre
 }
 
 export type PlanStatus = {
-  pro: boolean;
+  paid: boolean;
   until: string | null;
-  barbers: number;
-  onlineBookings: number;
   payments: { reference: string; months: number; amount: number; status: string; createdAt: string }[];
 };
 
 export async function planStatus(ctx: ShopContext): Promise<PlanStatus> {
   return withShop(ctx, async (tx) => {
-    const [row] = await tx<{ pro: boolean; until: string | null; barbers: number; online: number }[]>`
-      select coalesce(s.plan_until > now(), false) as pro,
-             case when s.plan_until > now() then to_char(s.plan_until at time zone s.timezone, 'YYYY-MM-DD') end as until,
-             (select count(*)::int from shop_members m where m.shop_id = s.id and m.role = 'barber' and m.active) as barbers,
-             (select count(*)::int from appointments a where a.shop_id = s.id and a.source = 'public'
-                and date_trunc('month', a.created_at at time zone s.timezone) = date_trunc('month', now() at time zone s.timezone)) as online
+    const [row] = await tx<{ paid: boolean; until: string | null }[]>`
+      select coalesce(s.plan_until > now(), false) as paid,
+             case when s.plan_until > now() then to_char(s.plan_until at time zone s.timezone, 'YYYY-MM-DD') end as until
       from shops s where s.id = ${ctx.shopId}::uuid
     `;
     const payments =
@@ -44,18 +39,16 @@ export async function planStatus(ctx: ShopContext): Promise<PlanStatus> {
             order by created_at desc limit 10
           `
         : [];
-    return { pro: row.pro, until: row.until, barbers: row.barbers, onlineBookings: row.online, payments };
+    return { paid: row.paid, until: row.until, payments };
   });
 }
-
-export { FREE_LIMITS };
 
 // Crea el intento de pago y devuelve la dirección del checkout de Wompi.
 export async function startProCheckout(ctx: ShopContext, months: number) {
   if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede pagar el plan.");
   if (!wompiEnabled()) throw new ShopError("Los pagos en línea todavía no están activados.");
-  const total = proTotal(months);
-  if (!total) throw new ShopError("Elige 1, 6 o 12 meses.");
+  const total = planTotal(months);
+  if (!total) throw new ShopError("Elige cuántos meses vas a pagar.");
   const amountCents = total * 100;
   const reference = `BAD-${randomBytes(9).toString("base64url")}`;
   await withShop(ctx, (tx) => tx`

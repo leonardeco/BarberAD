@@ -166,18 +166,18 @@ test("códigos de 4 dígitos y panel de administrador", async () => {
       await assert.rejects(() => grant("hash-jefe", dueno.shopId, 0), /invalid_months/);
       await assert.rejects(() => grant("hash-jefe", dueno.shopId, 25), /invalid_months/);
       await assert.rejects(() => grant("hash-jefe", crypto.randomUUID(), 1), /shop_not_found/);
-      assert.equal((await billing.planStatus(dueno)).pro, false);
+      assert.equal((await billing.planStatus(dueno)).paid, false);
       const [{ app_admin_grant_pro: first }] = await grant("hash-jefe", dueno.shopId, 3, "piloto");
       const [{ app_admin_grant_pro: second }] = await grant("hash-jefe", dueno.shopId, 1);
       const days = (second.getTime() - first.getTime()) / 86_400_000;
       assert.ok(days > 27 && days < 32, "el segundo regalo se suma al tiempo que ya tenía");
-      assert.equal((await billing.planStatus(dueno)).pro, true);
+      assert.equal((await billing.planStatus(dueno)).paid, true);
       const grants = await appDb()<{ grants: number; months: number }[]>`select grants, months from app_admin_grants('hash-jefe') where shop_id = ${dueno.shopId}::uuid`;
       assert.deepEqual(grants[0], { grants: 2, months: 4 });
       await assert.rejects(() => appDb()`select * from app_admin_grants('hash-dueno')`, /forbidden/);
       const note = await admin`select note from plan_grants order by created_at limit 1`;
       assert.equal(note[0].note, "piloto");
-      // Con Pro, el dueño ya puede sumar más de 2 barberos.
+      // Sin límite de barberos.
       for (const n of [1, 2, 3]) {
         await auth.addBarberAccount(dueno, { email: `b${n}@barberia.test`, password: "clave-segura", displayName: `Barbero ${n}`, commissionPercent: 40 });
       }
@@ -190,7 +190,7 @@ test("códigos de 4 dígitos y panel de administrador", async () => {
       const courtesyCode = await codes.issueOwnerResetCode(nuevo.userId);
       await codes.resetWithCode("nuevo@barberia.test", courtesyCode, "mi-propia-clave-1", "11.11.11.11");
       await auth.authenticate("nuevo@barberia.test", "mi-propia-clave-1");
-      assert.equal((await billing.planStatus(nuevo)).pro, true);
+      assert.equal((await billing.planStatus(nuevo)).paid, true);
 
       // Verificación vencida: deja de abrir el panel.
       await admin`update sessions set admin_verified_until = now() - interval '1 minute' where token_hash = 'hash-jefe'`;

@@ -35,14 +35,14 @@ export function ProductActions({ product }: { product: EditableProduct }) {
         ))}
       </div>
       {open === "edit" ? <ProductForm product={product} /> : null}
-      {open === "entrada" ? <EntryForm productId={product.id} /> : null}
+      {open === "entrada" ? <EntryForm productId={product.id} supply={product.kind === "insumo"} /> : null}
       {open === "ajuste" ? <AdjustForm productId={product.id} /> : null}
       {open === "delete" ? <DeleteForm onCancel={() => setOpen(null)} product={product} /> : null}
     </div>
   );
 }
 
-function EntryForm({ productId }: { productId: string }) {
+function EntryForm({ productId, supply }: { productId: string; supply: boolean }) {
   const [state, action, pending] = useActionState(moveStockAction, null);
   const keep = useKeepTyped(action, state, true);
   return (
@@ -53,7 +53,7 @@ function EntryForm({ productId }: { productId: string }) {
         <Field label="Unidades que llegaron">
           <input className={`${inputClass} tabular-nums`} inputMode="numeric" name="qty" required />
         </Field>
-        <Field label="Costo por unidad" hint="Opcional. Actualiza el costo.">
+        <Field label="Costo por unidad" hint={supply ? "Lo que pagaste. Se suma a tus gastos." : "Opcional. Actualiza el costo."}>
           <input className={`${inputClass} tabular-nums`} inputMode="numeric" name="unitCost" />
         </Field>
       </div>
