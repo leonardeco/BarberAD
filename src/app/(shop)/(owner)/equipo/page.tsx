@@ -8,6 +8,7 @@ import { memberEmails } from "@/server/auth";
 import { getShopContext } from "@/server/session";
 import { listMembers } from "@/server/shop";
 import { BarberForm } from "./barber-form";
+import { DeleteMember } from "./delete-member";
 import { MemberEditor } from "./member-editor";
 import { ReactivateMember } from "./member-tools";
 
@@ -32,8 +33,8 @@ export default async function TeamPage() {
         <h2 className="text-lg font-semibold">En la barbería</h2>
         <ul className="mt-3 flex flex-col gap-2">
           {members.map((member) => (
-            <li key={member.id} className={`${cardClass} p-4`}>
-              <div className={`flex items-center gap-3 ${member.active ? "" : "opacity-60"}`}>
+            <li key={member.id} className={`${cardClass} relative p-4`}>
+              <div className={`flex items-center gap-3 ${member.role === "barber" ? "pr-12" : ""} ${member.active ? "" : "opacity-60"}`}>
                 <Avatar name={member.display_name} size={44} src={photos.get(member.id)} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{member.display_name}</p>
@@ -44,6 +45,12 @@ export default async function TeamPage() {
                   </p>
                 </div>
               </div>
+              {member.role === "barber" ? <DeleteMember
+                  active={member.active}
+                  memberId={member.id}
+                  name={member.display_name}
+                  owed={owed.get(member.id) ? formatCop(owed.get(member.id)!) : ""}
+                /> : null}
               {member.role === "barber" && member.active ? (
                 <MemberEditor
                   member={{

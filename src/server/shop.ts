@@ -1,4 +1,4 @@
-import { withShop, type ShopTx } from "./db";
+import { appDb, withShop, type ShopTx } from "./db";
 import { ShopError, messageFromDatabase } from "./errors";
 import { commissionAmount, deriveMoney, splitByPrice, wholePesos } from "./money";
 import type { CheckoutReceipt, PaymentMethod, ShopContext } from "./types";
@@ -119,6 +119,19 @@ export async function deactivateMember(ctx: ShopContext, memberId: string) {
 }
 
 // Vuelve a entrar con el mismo correo y la misma contraseña. El límite del plan Gratis lo cuida la base.
+// Borra de verdad a un barbero que todavía no tiene historial. Con historial, la base lo impide.
+export async function deleteMember(ctx: ShopContext, memberId: string) {
+  if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede borrar un barbero.");
+  if (!/^[0-9a-f-]{36}$/i.test(memberId)) throw new ShopError("Ese barbero no existe.");
+  try {
+    await appDb()`select app_delete_member(${ctx.userId}::uuid, ${ctx.shopId}::uuid, ${memberId}::uuid)`;
+  } catch (error) {
+    const message = messageFromDatabase(error);
+    if (message) throw new ShopError(message);
+    throw error;
+  }
+}
+
 export async function reactivateMember(ctx: ShopContext, memberId: string) {
   if (ctx.role !== "owner") throw new ShopError("Solo el dueño puede reactivar un barbero.");
   if (!/^[0-9a-f-]{36}$/i.test(memberId)) throw new ShopError("Ese barbero no existe.");

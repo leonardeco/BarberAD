@@ -16,6 +16,7 @@ export function messageFromDatabase(error: unknown) {
   if (text.includes("service_unavailable")) return "Ese servicio ya no está disponible.";
   if (text.includes("invalid_phone")) return "Escribe un número de WhatsApp válido.";
   if (text.includes("shop_not_found")) return "No encontramos esa barbería.";
+  if (text.includes("member_has_history")) return "Ese barbero ya tiene cobros, citas o ventas y no se puede borrar. Finaliza su contrato: queda inactivo y se conserva el historial.";
   if (text.includes("product_not_for_sale")) return "Ese producto es un insumo: se gasta en la silla y no se vende.";
   if (text.includes("invalid_months")) return "Los meses de cortesía van de 1 a 24.";
   if (text.includes("out_of_stock")) return "No hay suficientes unidades de ese producto.";

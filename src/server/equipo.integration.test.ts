@@ -88,5 +88,20 @@ test("equipo: el dueño cambia nombre, correo, comisión y foto de un barbero, y
   assert.equal((await reports.pendingPayouts(owner)).some((row) => row.memberId === camilo.memberId), false, "pagado y finalizado, ya no aparece");
   const hoy = await shopToday(owner);
   assert.equal((await reports.shopReport(owner, hoy, hoy)).totals.cuts, 1, "su corte sigue en los reportes");
+
+  // ----- Borrar de verdad: solo a quien todavía no tiene historial -----
+  await auth.addBarberAccount(owner, { email: "t@e.local", password: "clave-segura", displayName: "Temporal", commissionPercent: 30 });
+  const temporal = (await auth.contextForUser(await idOf("t@e.local")))!;
+  await photos.saveMemberPhoto(owner, jpeg(2), temporal.memberId);
+  await assert.rejects(() => shop.deleteMember(julian, temporal.memberId), /Solo el dueño/);
+  await assert.rejects(() => shop.deleteMember(other, temporal.memberId), /No tienes permiso/, "otra barbería no puede");
+  await assert.rejects(() => shop.deleteMember(owner, owner.memberId), /No tienes permiso/, "el dueño no se borra a sí mismo");
+  await assert.rejects(() => shop.deleteMember(owner, "no-es-un-id"), /no existe/);
+  await assert.rejects(() => shop.deleteMember(owner, camilo.memberId), /ya tiene cobros/, "con historial no se borra");
+  assert.ok((await shop.listMembers(owner)).some((member) => member.id === camilo.memberId), "Camilo sigue ahí");
+  await shop.deleteMember(owner, temporal.memberId);
+  assert.ok(!(await shop.listMembers(owner)).some((member) => member.id === temporal.memberId), "Temporal ya no está");
+  await assert.rejects(() => auth.authenticate("t@e.local", "clave-segura"), /incorrectos/, "su cuenta se borró");
+  await auth.addBarberAccount(owner, { email: "t@e.local", password: "clave-segura", displayName: "Temporal", commissionPercent: 30 });
   await admin.end();
 });

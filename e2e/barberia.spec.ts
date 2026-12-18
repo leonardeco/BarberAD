@@ -753,3 +753,27 @@ test("22. el dueño edita un barbero: nombre, correo, foto y finalizar contrato"
   await boton(editado, "Reactivar barbero").click();
   await expect(editado).not.toContainText("inactivo");
 });
+
+test("23. la papelera borra a un barbero sin historial y no a uno que ya trabajó", async () => {
+  await agregarBarbero(admin, "Temporal", "temporal@elfilo.test", "clave-temporal-1", "30");
+  await expect(tarjeta(admin, "Temporal")).toBeVisible();
+  const temporal = tarjeta(admin, "temporal@elfilo.test");
+  await boton(temporal, "Eliminar a Temporal").click();
+  // Antes de hacer nada pregunta qué se quiere: finalizar el contrato o eliminar del todo.
+  await expect(temporal).toContainText("¿Qué quieres hacer con Temporal?");
+  await expect(boton(temporal, "Finalizar contrato").first()).toBeVisible();
+  await revisar(admin, "38-borrar-barbero");
+  await boton(temporal, "Todavía no").click();
+  await expect(temporal).not.toContainText("¿Qué quieres hacer");
+  await boton(temporal, "Eliminar a Temporal").click();
+  await boton(temporal, "Eliminar del todo").click();
+  await expect(tarjeta(admin, "temporal@elfilo.test")).toHaveCount(0);
+
+  // Camilo ya tiene cobros: no se borra, y la app dice qué hacer.
+  const camiloFila = tarjeta(admin, camilo.correo);
+  await boton(camiloFila, "Eliminar a Camilo").click();
+  await expect(camiloFila).toContainText("se le deben");
+  await boton(camiloFila, "Eliminar del todo").click();
+  await expect(camiloFila.getByRole("alert")).toContainText("Finaliza su contrato");
+  await expect(camiloFila).toBeVisible();
+});
