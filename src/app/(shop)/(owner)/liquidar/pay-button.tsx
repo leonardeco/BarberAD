@@ -13,7 +13,7 @@ export function PayButton({ memberId, label, disabled, covered }: { memberId: st
       <input name="memberId" type="hidden" value={memberId} />
       {asking ? (
         <>
-          <p className="text-sm text-[#CBD5E1]">
+          <p className="text-sm text-fg-2">
             {covered ? "Los vales cubren todo, no hay que entregarle plata. ¿Registrar la liquidación?" : `¿Ya le pagaste ${label}?`} Queda registrado y
             no se puede deshacer.
           </p>

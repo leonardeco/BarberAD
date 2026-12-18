@@ -40,7 +40,7 @@ export default async function OutflowsPage() {
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Vales</h2>
         {data.advances.length === 0 ? (
-          <p className="mt-2 text-sm text-[#94A3B8]">No has dado vales.</p>
+          <p className="mt-2 text-sm text-fg-3">No has dado vales.</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {data.advances.map((row) => (
@@ -49,14 +49,14 @@ export default async function OutflowsPage() {
                   <p className="min-w-0 truncate font-medium">{row.memberName}</p>
                   <p className={`font-semibold tabular-nums ${row.voidReason ? "line-through" : ""}`}>{formatCop(row.amount)}</p>
                 </div>
-                <p className="break-words text-sm text-[#94A3B8]">
+                <p className="break-words text-sm text-fg-3">
                   {dayLabel(row.day, "short")}
                   {row.note ? ` · ${row.note}` : ""}
                 </p>
                 {row.voidReason ? (
-                  <p className="text-sm text-[#FECACA]">Anulado: {row.voidReason}</p>
+                  <p className="text-sm text-err">Anulado: {row.voidReason}</p>
                 ) : (
-                  <p className={`text-sm ${row.remaining ? "text-[#FBBF24]" : "text-[#BBF7D0]"}`}>
+                  <p className={`text-sm ${row.remaining ? "text-warn" : "text-ok"}`}>
                     {row.remaining === 0 ? "Ya se descontó" : row.remaining === row.amount ? "Por descontar" : `Faltan por descontar ${formatCop(row.remaining)}`}
                   </p>
                 )}
@@ -70,7 +70,7 @@ export default async function OutflowsPage() {
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Gastos</h2>
         {data.expenses.length === 0 ? (
-          <p className="mt-2 text-sm text-[#94A3B8]">No hay gastos registrados.</p>
+          <p className="mt-2 text-sm text-fg-3">No hay gastos registrados.</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {data.expenses.map((row) => (
@@ -79,11 +79,11 @@ export default async function OutflowsPage() {
                   <p className="min-w-0 truncate font-medium">{expenseCategories[row.category]}</p>
                   <p className={`font-semibold tabular-nums ${row.voidReason ? "line-through" : ""}`}>{formatCop(row.amount)}</p>
                 </div>
-                <p className="break-words text-sm text-[#94A3B8]">
+                <p className="break-words text-sm text-fg-3">
                   {dayLabel(row.day, "short")}
                   {row.description ? ` · ${row.description}` : ""}
                 </p>
-                {row.voidReason ? <p className="text-sm text-[#FECACA]">Anulado: {row.voidReason}</p> : <VoidOutflow id={row.id} kind="expense" />}
+                {row.voidReason ? <p className="text-sm text-err">Anulado: {row.voidReason}</p> : <VoidOutflow id={row.id} kind="expense" />}
               </li>
             ))}
           </ul>

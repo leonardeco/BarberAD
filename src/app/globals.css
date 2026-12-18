@@ -1,18 +1,157 @@
 @import "tailwindcss";
 
-:root {
+/* Tokens de color por tema. Oscuro es el valor base; sin data-theme (sin JS)
+   el CSS sigue al celular con prefers-color-scheme. */
+:root,
+[data-theme="oscuro"] {
   color-scheme: dark;
+  --c-base: #0a1020;
+  --c-surface: #111a2e;
+  --c-elev: #17223b;
+  --c-line: #25324f;
+  --c-line-soft: #1b2640;
+  --c-line-strong: #34456b;
+  --c-hover: rgba(255, 255, 255, 0.05);
+  --c-chip: rgba(255, 255, 255, 0.1);
+  --c-fg: #f1f5f9;
+  --c-fg-2: #c5d0e0;
+  --c-fg-3: #94a3b8;
+  --c-primary: #2563eb;
+  --c-primary-hover: #1d4ed8;
+  --c-on-primary: #ffffff;
+  --c-link: #60a5fa;
+  --c-ok: #86efac;
+  --c-ok-soft: #243c42;
+  --c-ok-solid: #15803d;
+  --c-ok-solid-hover: #166534;
+  --c-warn: #fcd34d;
+  --c-warn-soft: #373833;
+  --c-err: #fca5a5;
+  --c-err-soft: #373041;
+  --c-err-solid: #dc2626;
+  --c-err-solid-hover: #b91c1c;
+  --c-info: #93c5fd;
+  --c-info-soft: #26354f;
+  --c-vio: #c4b5fd;
+  --c-vio-soft: #2e334f;
+  --c-scrim: rgba(0, 0, 0, 0.5);
+  --c-glow: rgba(37, 99, 235, 0.18);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --c-base: #f4f7fb;
+    --c-surface: #ffffff;
+    --c-elev: #eef2f8;
+    --c-line: #d5deeb;
+    --c-line-soft: #e4eaf3;
+    --c-line-strong: #b8c5d9;
+    --c-hover: rgba(15, 23, 42, 0.05);
+    --c-chip: rgba(15, 23, 42, 0.08);
+    --c-fg: #0f172a;
+    --c-fg-2: #334155;
+    --c-fg-3: #586984;
+    --c-primary: #2563eb;
+    --c-primary-hover: #1d4ed8;
+    --c-on-primary: #ffffff;
+    --c-link: #1d4ed8;
+    --c-ok: #166534;
+    --c-ok-soft: #e3ede7;
+    --c-ok-solid: #15803d;
+    --c-ok-solid-hover: #166534;
+    --c-warn: #92400e;
+    --c-warn-soft: #f2e8e2;
+    --c-err: #991b1b;
+    --c-err-soft: #f3e4e4;
+    --c-err-solid: #dc2626;
+    --c-err-solid-hover: #b91c1c;
+    --c-info: #1e40af;
+    --c-info-soft: #e4e8f5;
+    --c-vio: #5b21b6;
+    --c-vio-soft: #ebe4f6;
+    --c-scrim: rgba(0, 0, 0, 0.5);
+    --c-glow: transparent;
+  }
+}
+
+[data-theme="claro"] {
+  color-scheme: light;
+  --c-base: #f4f7fb;
+  --c-surface: #ffffff;
+  --c-elev: #eef2f8;
+  --c-line: #d5deeb;
+  --c-line-soft: #e4eaf3;
+  --c-line-strong: #b8c5d9;
+  --c-hover: rgba(15, 23, 42, 0.05);
+  --c-chip: rgba(15, 23, 42, 0.08);
+  --c-fg: #0f172a;
+  --c-fg-2: #334155;
+  --c-fg-3: #586984;
+  --c-primary: #2563eb;
+  --c-primary-hover: #1d4ed8;
+  --c-on-primary: #ffffff;
+  --c-link: #1d4ed8;
+  --c-ok: #166534;
+  --c-ok-soft: #e3ede7;
+  --c-ok-solid: #15803d;
+  --c-ok-solid-hover: #166534;
+  --c-warn: #92400e;
+  --c-warn-soft: #f2e8e2;
+  --c-err: #991b1b;
+  --c-err-soft: #f3e4e4;
+  --c-err-solid: #dc2626;
+  --c-err-solid-hover: #b91c1c;
+  --c-info: #1e40af;
+  --c-info-soft: #e4e8f5;
+  --c-vio: #5b21b6;
+  --c-vio-soft: #ebe4f6;
+  --c-scrim: rgba(0, 0, 0, 0.5);
+  --c-glow: transparent;
+}
+
+@theme inline {
+  --color-base: var(--c-base);
+  --color-surface: var(--c-surface);
+  --color-elev: var(--c-elev);
+  --color-line: var(--c-line);
+  --color-line-soft: var(--c-line-soft);
+  --color-line-strong: var(--c-line-strong);
+  --color-hover: var(--c-hover);
+  --color-chip: var(--c-chip);
+  --color-fg: var(--c-fg);
+  --color-fg-2: var(--c-fg-2);
+  --color-fg-3: var(--c-fg-3);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-on-primary: var(--c-on-primary);
+  --color-link: var(--c-link);
+  --color-ok: var(--c-ok);
+  --color-ok-soft: var(--c-ok-soft);
+  --color-ok-solid: var(--c-ok-solid);
+  --color-ok-solid-hover: var(--c-ok-solid-hover);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-err: var(--c-err);
+  --color-err-soft: var(--c-err-soft);
+  --color-err-solid: var(--c-err-solid);
+  --color-err-solid-hover: var(--c-err-solid-hover);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-vio: var(--c-vio);
+  --color-vio-soft: var(--c-vio-soft);
+  --color-scrim: var(--c-scrim);
 }
 
 body {
-  background: #0f172a;
-  color: #f8fafc;
+  background: var(--c-base);
+  color: var(--c-fg);
   font-size: 16px;
   line-height: 1.5;
 }
 
 :focus-visible {
-  outline: 2px solid #d97706;
+  outline: 2px solid var(--c-link);
   outline-offset: 2px;
 }
 
@@ -20,4 +159,48 @@ body {
   * {
     transition: none !important;
   }
+}
+
+/* Logo e íconos del botón de tema: por defecto (oscuro) se ve la versión oscura y el Sol;
+   sin data-theme (sin JS) siguen al celular; data-theme explícito manda. */
+.logo-claro,
+.icono-luna {
+  display: none;
+}
+
+.logo-oscuro,
+.icono-sol {
+  display: block;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .logo-claro,
+  :root:not([data-theme]) .icono-luna {
+    display: block;
+  }
+
+  :root:not([data-theme]) .logo-oscuro,
+  :root:not([data-theme]) .icono-sol {
+    display: none;
+  }
+}
+
+[data-theme="claro"] .logo-claro,
+[data-theme="claro"] .icono-luna {
+  display: block;
+}
+
+[data-theme="claro"] .logo-oscuro,
+[data-theme="claro"] .icono-sol {
+  display: none;
+}
+
+[data-theme="oscuro"] .logo-claro,
+[data-theme="oscuro"] .icono-luna {
+  display: none;
+}
+
+[data-theme="oscuro"] .logo-oscuro,
+[data-theme="oscuro"] .icono-sol {
+  display: block;
 }

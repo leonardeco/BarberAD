@@ -18,19 +18,19 @@ function Bars({ data, label }: { data: { day: string; value: number }[]; label: 
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <div>
-      <p className="mb-2 text-sm text-[#CBD5E1]">{label}</p>
+      <p className="mb-2 text-sm text-fg-2">{label}</p>
       <div aria-hidden="true" className="flex h-20 items-end gap-[3px]">
         {data.map((d) => (
           <div
             key={d.day}
-            className="flex-1 rounded-t bg-[#D97706]/80"
+            className="flex-1 rounded-t bg-primary/80"
             style={{ height: `${d.value ? Math.max(4, (d.value / max) * 100) : 2}%`, opacity: d.value ? 1 : 0.25 }}
             title={`${d.day}: ${d.value}`}
           />
         ))}
       </div>
       <p className="sr-only">{data.map((d) => `${d.day}: ${d.value}`).join(", ")}</p>
-      <div className="mt-1 flex justify-between text-xs text-[#94A3B8]">
+      <div className="mt-1 flex justify-between text-xs text-fg-3">
         <span>{dayLabel(data[0].day, "short")}</span>
         <span>{dayLabel(data.at(-1)!.day, "short")}</span>
       </div>
@@ -79,17 +79,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Activación</h2>
-        <p className="text-sm text-[#94A3B8]">Cuántas barberías llegan a cada paso. Donde más caen, ahí hay que ayudar.</p>
+        <p className="text-sm text-fg-3">Cuántas barberías llegan a cada paso. Donde más caen, ahí hay que ayudar.</p>
         <ul className="mt-3 flex flex-col gap-2">
           {steps.map(([label, value]) => (
             <li key={label} className="grid grid-cols-[1fr_3rem] items-center gap-3 text-sm">
               <div>
                 <div className="flex justify-between">
                   <span>{label}</span>
-                  <span className="tabular-nums text-[#94A3B8]">{pct(value, o.funnel.registered)}</span>
+                  <span className="tabular-nums text-fg-3">{pct(value, o.funnel.registered)}</span>
                 </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#1E293B]">
-                  <div className="h-full rounded-full bg-[#D97706]" style={{ width: pct(value, o.funnel.registered) === "—" ? "0%" : `${(value / o.funnel.registered) * 100}%` }} />
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface">
+                  <div className="h-full rounded-full bg-primary" style={{ width: pct(value, o.funnel.registered) === "—" ? "0%" : `${(value / o.funnel.registered) * 100}%` }} />
                 </div>
               </div>
               <span className="text-right font-semibold tabular-nums">{value}</span>
@@ -109,7 +109,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </button>
         </form>
         {shops.length === 0 ? (
-          <p className="mt-3 text-sm text-[#94A3B8]">No hay barberías con ese dato.</p>
+          <p className="mt-3 text-sm text-fg-3">No hay barberías con ese dato.</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {shops.map((shop) => (
@@ -117,27 +117,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{shop.name}</p>
-                    <p className="truncate text-sm text-[#CBD5E1]">
+                    <p className="truncate text-sm text-fg-2">
                       {shop.ownerName} · {shop.ownerEmail}
                     </p>
                   </div>
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      shop.pro ? "bg-[#D97706]/20 text-[#FBBF24]" : "bg-white/10 text-[#CBD5E1]"
+                      shop.pro ? "bg-primary/20 text-link" : "bg-chip text-fg-2"
                     }`}
                   >
                     {shop.pro ? `Pagado hasta ${shop.planUntil}` : "Sin pago"}{shop.grants ? " · cortesía" : ""}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-[#94A3B8]">
+                <p className="mt-2 text-sm text-fg-3">
                   Desde {shop.createdAt} · {shop.barbers === 1 ? "1 barbero" : `${shop.barbers} barberos`} ·{" "}
                   {shop.lastActivity ? `último cobro ${shop.lastActivity}` : "sin cobros todavía"}
                 </p>
-                <p className="text-sm text-[#CBD5E1]">
+                <p className="text-sm text-fg-2">
                   30 días: {shop.cuts30} cortes · {formatCop(shop.charged30)} · {shop.online30} reservas en línea
                 </p>
-                <details className="group mt-2 border-t border-white/5 pt-1">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#D97706]">
+                <details className="group mt-2 border-t border-line-soft pt-1">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-link">
                     <span className="group-open:hidden">Soporte</span>
                     <span className="hidden group-open:inline">Cerrar</span>
                   </summary>
@@ -149,7 +149,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     ) : null}
                     <GrantPro shopId={shop.shopId} />
                     {shop.grants ? (
-                      <p className="text-xs text-[#94A3B8]">
+                      <p className="text-xs text-fg-3">
                         Ya le regalaste {shop.grantedMonths === 1 ? "1 mes" : `${shop.grantedMonths} meses`} en {shop.grants === 1 ? "1 vez" : `${shop.grants} veces`}.
                       </p>
                     ) : null}

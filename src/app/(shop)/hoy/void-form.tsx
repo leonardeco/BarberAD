@@ -10,7 +10,7 @@ export function VoidForm({ checkoutId, saleKey }: { checkoutId?: string; saleKey
   const keep = useKeepTyped(action, state, false);
   return (
     <details className="group mt-2">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#94A3B8]">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-fg-3">
         <span className="group-open:hidden">¿Se cobró mal? Anular</span>
         <span className="hidden group-open:inline">Cerrar</span>
       </summary>
@@ -24,7 +24,7 @@ export function VoidForm({ checkoutId, saleKey }: { checkoutId?: string; saleKey
           placeholder="Ej.: se marcó tarjeta y fue efectivo"
           required
         />
-        <p className="text-xs text-[#94A3B8]">El cobro no se borra: queda anulado con el motivo y deja de contar. Después lo cobras bien.</p>
+        <p className="text-xs text-fg-3">El cobro no se borra: queda anulado con el motivo y deja de contar. Después lo cobras bien.</p>
         {state?.message ? <Notice tone={state.ok ? "ok" : "error"}>{state.message}</Notice> : null}
         <button className={`${quietButtonClass} h-12`} disabled={pending} type="submit">
           {pending ? "Anulando…" : "Anular este cobro"}

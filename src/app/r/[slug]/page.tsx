@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, Clock, MapPin, MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { publicShop, shopSlug, type PublicShop } from "@/server/agenda";
 import { appUrl } from "@/server/mail";
 import { publicPhotos } from "@/server/photos";
@@ -82,42 +83,45 @@ export default async function PublicBookingPage({ params }: Props) {
   return (
     <div className="min-h-dvh">
       {isStaff ? (
-        <nav className="border-b border-white/5 bg-[#0F172A]">
+        <nav className="border-b border-line-soft bg-base">
           <div className="mx-auto w-full max-w-xl px-4 py-2">
-            <Link className="inline-flex h-12 items-center gap-2 text-sm font-medium text-[#FBBF24]" href={ctx.role === "owner" ? "/mas" : "/hoy"}>
+            <Link className="inline-flex h-12 items-center gap-2 text-sm font-medium text-link" href={ctx.role === "owner" ? "/mas" : "/hoy"}>
               <ArrowLeft aria-hidden="true" size={20} /> Volver a la app
             </Link>
           </div>
         </nav>
       ) : null}
-      <header className="border-b border-white/5 bg-[#1E293B]">
-        <div className="mx-auto w-full max-w-xl px-4 py-6">
-          <div className="flex items-center gap-4">
+      <header className="border-b border-line-soft bg-surface">
+        <div className="relative mx-auto w-full max-w-xl px-4 py-6">
+          <div className="absolute right-4 top-4">
+            <ThemeToggle />
+          </div>
+          <div className="flex items-center gap-4 pr-14">
             {photos.logo ? <Avatar name={shop.name} size={64} square src={photos.logo} /> : null}
             <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight">{shop.name}</h1>
           </div>
-          {shop.about ? <p className="mt-2 text-[#CBD5E1]">{shop.about}</p> : null}
-          <div className="mt-4 flex flex-col gap-2 text-sm text-[#CBD5E1]">
+          {shop.about ? <p className="mt-2 text-fg-2">{shop.about}</p> : null}
+          <div className="mt-4 flex flex-col gap-2 text-sm text-fg-2">
             {shop.address ? (
               <a
-                className="inline-flex min-h-12 items-start gap-2 py-3 hover:text-[#F8FAFC]"
+                className="inline-flex min-h-12 items-start gap-2 py-3 hover:text-fg"
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.address}`)}`}
                 rel="noreferrer"
                 target="_blank"
               >
-                <MapPin aria-hidden="true" className="mt-0.5 shrink-0 text-[#D97706]" size={16} />
+                <MapPin aria-hidden="true" className="mt-0.5 shrink-0 text-link" size={16} />
                 <span>
-                  {shop.address} <span className="text-[#D97706]">· Ver mapa</span>
+                  {shop.address} <span className="text-link">· Ver mapa</span>
                 </span>
               </a>
             ) : null}
             {lines.length ? (
               <div className="inline-flex items-start gap-2">
-                <Clock aria-hidden="true" className="mt-0.5 shrink-0 text-[#D97706]" size={16} />
+                <Clock aria-hidden="true" className="mt-0.5 shrink-0 text-link" size={16} />
                 <ul>
                   {lines.map((line) => (
                     <li key={line.days}>
-                      {line.days} <span className="tabular-nums text-[#F8FAFC]">{line.time}</span>
+                      {line.days} <span className="tabular-nums text-fg">{line.time}</span>
                     </li>
                   ))}
                 </ul>
@@ -128,7 +132,7 @@ export default async function PublicBookingPage({ params }: Props) {
             <div className="mt-4 flex flex-wrap gap-2">
               {wa ? (
                 <a
-                  className="inline-flex h-12 items-center gap-2 rounded-full border border-white/10 px-4 text-sm hover:border-white/25"
+                  className="inline-flex h-12 items-center gap-2 rounded-full border border-line px-4 text-sm hover:border-line-strong"
                   href={`https://wa.me/${wa}`}
                   rel="noreferrer"
                   target="_blank"
@@ -138,7 +142,7 @@ export default async function PublicBookingPage({ params }: Props) {
               ) : null}
               {shop.instagram ? (
                 <a
-                  className="inline-flex h-12 items-center gap-2 rounded-full border border-white/10 px-4 text-sm hover:border-white/25"
+                  className="inline-flex h-12 items-center gap-2 rounded-full border border-line px-4 text-sm hover:border-line-strong"
                   href={`https://instagram.com/${shop.instagram}`}
                   rel="noreferrer"
                   target="_blank"
@@ -152,17 +156,17 @@ export default async function PublicBookingPage({ params }: Props) {
       </header>
       <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6">
         {shop.services.length === 0 || shop.barbers.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-[#CBD5E1]">
+          <p className="rounded-2xl border border-dashed border-line-strong p-6 text-center text-fg-2">
             Esta barbería todavía no recibe reservas en línea.
           </p>
         ) : (
           <Booking photos={photos.members} shop={shop} slug={slug} />
         )}
-        <footer className="mt-12 flex flex-col items-center gap-2 text-xs text-[#94A3B8]">
+        <footer className="mt-12 flex flex-col items-center gap-2 text-xs text-fg-3">
           <span className="flex items-center gap-2">
             Reservas con <Logo size={20} />
           </span>
-          <a className="inline-flex min-h-12 items-center hover:text-[#CBD5E1]" href="/privacidad">
+          <a className="inline-flex min-h-12 items-center hover:text-fg-2" href="/privacidad">
             Tratamiento de datos
           </a>
         </footer>

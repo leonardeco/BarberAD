@@ -19,13 +19,13 @@ export function ProductActions({ product }: { product: EditableProduct }) {
     { id: "delete", label: "Eliminar", icon: Trash2 },
   ];
   return (
-    <div className="mt-3 border-t border-white/5 pt-3">
+    <div className="mt-3 border-t border-line-soft pt-3">
       <div className="grid grid-cols-4 gap-2">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             aria-expanded={open === id}
-            className={`${quietButtonClass} flex-col gap-1 px-1 text-xs ${open === id ? "border-[#D97706] text-[#FBBF24]" : ""}`}
+            className={`${quietButtonClass} flex-col gap-1 px-1 text-xs ${open === id ? "border-primary text-link" : ""}`}
             onClick={() => toggle(id)}
             type="button"
           >
@@ -87,7 +87,7 @@ function AdjustForm({ productId }: { productId: string }) {
             key={id}
             aria-pressed={kind === id}
             className={`h-12 cursor-pointer rounded-xl border text-sm ${
-              kind === id ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
+              kind === id ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg-2"
             }`}
             onClick={() => setKind(id)}
             type="button"
@@ -131,12 +131,12 @@ function DeleteForm({ product, onCancel }: { product: EditableProduct; onCancel:
   return (
     <form action={action} className="mt-3 flex flex-col gap-3">
       <input name="productId" type="hidden" value={product.id} />
-      <p className="text-sm text-[#CBD5E1]">
+      <p className="text-sm text-fg-2">
         ¿Eliminar «{product.name}»? Sale del inventario y no se puede deshacer. Sus ventas pasadas se conservan.
       </p>
       {state?.message ? <Notice tone="error">{state.message}</Notice> : null}
       <button
-        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-[#B91C1C] px-4 text-base font-semibold text-white transition hover:bg-[#DC2626] disabled:cursor-wait disabled:opacity-50"
+        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-err-solid-hover px-4 text-base font-semibold text-white transition hover:bg-err-solid disabled:cursor-wait disabled:opacity-50"
         disabled={pending}
         type="submit"
       >

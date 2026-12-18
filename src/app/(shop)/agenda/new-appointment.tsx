@@ -24,8 +24,8 @@ export function NewAppointment({
     <details className={`${cardClass} group mt-6 p-4`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
         Agendar una cita
-        <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
-        <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
+        <span className="text-sm font-normal text-link group-open:hidden">Abrir</span>
+        <span className="hidden text-sm font-normal text-link group-open:inline">Cerrar</span>
       </summary>
       <form {...keep} className="mt-3 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">

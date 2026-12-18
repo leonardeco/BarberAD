@@ -53,9 +53,9 @@ export default function RequestResetPage() {
           <button className={buttonClass} disabled={confirming} type="submit">
             {confirming ? "Guardando…" : "Cambiar contraseña"}
           </button>
-          <p className="text-center text-sm text-[#94A3B8]">
+          <p className="text-center text-sm text-fg-3">
             ¿No llegó? Revisa el spam o{" "}
-            <Link className="text-[#D97706]" href="/recuperar" onClick={() => window.location.reload()}>
+            <Link className="text-link" href="/recuperar" onClick={() => window.location.reload()}>
               pide otro código
             </Link>
             .
@@ -72,9 +72,9 @@ export default function RequestResetPage() {
           </button>
         </form>
       )}
-      <p className="mt-6 text-sm text-[#CBD5E1]">
+      <p className="mt-6 text-sm text-fg-2">
         Si eres barbero, el dueño también puede ponerte una contraseña nueva desde Equipo.{" "}
-        <Link className="inline-flex min-h-12 items-center text-[#D97706]" href="/entrar">
+        <Link className="inline-flex min-h-12 items-center text-link" href="/entrar">
           Volver a entrar
         </Link>
       </p>

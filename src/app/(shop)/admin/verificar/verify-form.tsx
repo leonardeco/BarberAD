@@ -13,7 +13,7 @@ export function VerifyForm() {
       {sent?.sent ? (
         <Notice tone="ok">Te enviamos un código a {sent.sent}. Vale 10 minutos.</Notice>
       ) : (
-        <p className="text-sm text-[#CBD5E1]">Te enviaremos el código al correo de recuperación del administrador.</p>
+        <p className="text-sm text-fg-2">Te enviaremos el código al correo de recuperación del administrador.</p>
       )}
       {sent?.message ? <Notice tone="error">{sent.message}</Notice> : null}
       <button
@@ -24,7 +24,7 @@ export function VerifyForm() {
       >
         {sending ? "Enviando…" : sent?.sent ? "Enviar otro código" : "Enviarme el código"}
       </button>
-      <form action={action} className="flex flex-col gap-3 border-t border-white/5 pt-4">
+      <form action={action} className="flex flex-col gap-3 border-t border-line-soft pt-4">
         <Field label="Código">
           <input
             autoComplete="one-time-code"

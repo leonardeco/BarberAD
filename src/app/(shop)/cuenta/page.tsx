@@ -54,7 +54,7 @@ export default async function AccountPage() {
         <PasswordForm />
       </div>
       {ctx.role === "barber" ? (
-        <p className={`${cardClass} mt-4 p-4 text-sm text-[#CBD5E1]`}>
+        <p className={`${cardClass} mt-4 p-4 text-sm text-fg-2`}>
           Tu comisión es del {ctx.commissionPercent}%. Si no es la acordada, háblalo con el dueño.
         </p>
       ) : null}

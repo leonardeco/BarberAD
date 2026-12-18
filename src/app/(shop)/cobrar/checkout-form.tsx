@@ -151,24 +151,24 @@ export function CheckoutForm({
   if (receipt) {
     return (
       <section className={`${cardClass} p-6 text-center`}>
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#14532D] text-[#BBF7D0]">
+        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-ok-soft text-ok">
           <Check aria-hidden="true" size={28} strokeWidth={2.5} />
         </span>
-        <p className="mt-4 text-sm text-[#CBD5E1]">{receipt.serviceName}</p>
+        <p className="mt-4 text-sm text-fg-2">{receipt.serviceName}</p>
         <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatCop(receipt.charged)}</p>
         {receipt.products?.length ? (
-          <p className="mt-2 text-sm text-[#CBD5E1]">
+          <p className="mt-2 text-sm text-fg-2">
             + {receipt.products.map((line) => `${line.qty} × ${line.productName}`).join(", ")} ·{" "}
             {formatCop(receipt.products.reduce((sum, line) => sum + line.total, 0))}
           </p>
         ) : null}
         <dl className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-2 text-left">
-          <div className="rounded-xl bg-[#0F172A]/60 px-3 py-2">
-            <dt className="text-xs text-[#94A3B8]">Propina</dt>
+          <div className="rounded-xl bg-base/60 px-3 py-2">
+            <dt className="text-xs text-fg-3">Propina</dt>
             <dd className="font-semibold tabular-nums">{formatCop(receipt.tip)}</dd>
           </div>
-          <div className="rounded-xl bg-[#0F172A]/60 px-3 py-2">
-            <dt className="text-xs text-[#94A3B8]">Comisión</dt>
+          <div className="rounded-xl bg-base/60 px-3 py-2">
+            <dt className="text-xs text-fg-3">Comisión</dt>
             <dd className="font-semibold tabular-nums">
               {formatCop(receipt.commissionAmount + (receipt.products ?? []).reduce((sum, line) => sum + line.commission, 0))}
             </dd>
@@ -198,7 +198,7 @@ export function CheckoutForm({
         {step > firstStep ? (
           <button
             aria-label="Volver"
-            className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#CBD5E1]"
+            className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line text-fg-2"
             onClick={() => setStep(step - 1)}
             type="button"
           >
@@ -209,9 +209,9 @@ export function CheckoutForm({
           {stepNames.map((name, index) => (
             <li key={name}>
               <span
-                className={`block h-1.5 rounded-full ${index < step ? "bg-[#D97706]" : "bg-white/10"}`}
+                className={`block h-1.5 rounded-full ${index < step ? "bg-primary" : "bg-chip"}`}
               />
-              <span className={`mt-1.5 block text-xs ${index + 1 === step ? "text-[#F8FAFC]" : "text-[#94A3B8]"}`}>
+              <span className={`mt-1.5 block text-xs ${index + 1 === step ? "text-fg" : "text-fg-3"}`}>
                 {name}
               </span>
             </li>
@@ -220,7 +220,7 @@ export function CheckoutForm({
       </div>
 
       {walkIn ? (
-        <p className="mb-3 text-sm text-[#BFDBFE]">Turno sin cita{walkIn.clientName ? ` · ${walkIn.clientName}` : ""}</p>
+        <p className="mb-3 text-sm text-info">Turno sin cita{walkIn.clientName ? ` · ${walkIn.clientName}` : ""}</p>
       ) : null}
       {step === 1 && products.length > 0 && !appointment && !walkIn ? (
         <button
@@ -236,13 +236,13 @@ export function CheckoutForm({
           {services.map((item) => (
             <button
               key={item.id}
-              className={`${cardClass} flex min-h-20 cursor-pointer items-center justify-between gap-3 px-4 text-left transition hover:border-[#D97706]/60`}
+              className={`${cardClass} flex min-h-20 cursor-pointer items-center justify-between gap-3 px-4 text-left transition hover:border-primary/60`}
               onClick={() => chooseService(item)}
               type="button"
             >
               <span>
                 <span className="block font-medium">{item.name}</span>
-                <span className="text-sm text-[#94A3B8]">{item.durationMin} min</span>
+                <span className="text-sm text-fg-3">{item.durationMin} min</span>
               </span>
               <span className="font-semibold tabular-nums">{formatCop(item.listPrice)}</span>
             </button>
@@ -254,16 +254,16 @@ export function CheckoutForm({
         <div className="flex flex-col gap-4">
           <div className={`${cardClass} p-4`}>
             {appointment ? (
-              <p className="mb-1 text-sm text-[#BFDBFE]">
+              <p className="mb-1 text-sm text-info">
                 Cita de las {appointment.time} · {appointment.clientName} con {appointment.memberName}
               </p>
             ) : null}
             <p className="font-medium">{[service, ...extras].map((item) => item.name).join(" + ")}</p>
-            <p className="text-sm text-[#94A3B8]">Precio de lista {formatCop(listTotal)}</p>
+            <p className="text-sm text-fg-3">Precio de lista {formatCop(listTotal)}</p>
           </div>
           {addable.length > 0 ? (
             <details className="group" onToggle={(event) => setExtrasOpen(event.currentTarget.open)} open={extrasOpen}>
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-[#D97706]">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-link">
                 <span>{extras.length ? `Servicios sumados: ${extras.length}` : "¿Se hizo algo más?"}</span>
                 <span className="group-open:hidden">Agregar servicio</span>
                 <span className="hidden group-open:inline">Listo</span>
@@ -276,7 +276,7 @@ export function CheckoutForm({
                       key={item.id}
                       aria-pressed={picked}
                       className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 text-left text-sm ${
-                        picked ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
+                        picked ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg-2"
                       }`}
                       onClick={() => toggleExtra(item)}
                       type="button"
@@ -290,7 +290,7 @@ export function CheckoutForm({
             </details>
           ) : null}
           <label className="block">
-            <span className="mb-2 block text-sm text-[#CBD5E1]">Monto cobrado</span>
+            <span className="mb-2 block text-sm text-fg-2">Monto cobrado</span>
             <input
               autoFocus
               className={`${inputClass} h-14 text-2xl font-semibold tabular-nums`}
@@ -299,14 +299,14 @@ export function CheckoutForm({
               onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))}
               value={amount}
             />
-            <span className="mt-2 block text-sm text-[#94A3B8]">
+            <span className="mt-2 block text-sm text-fg-3">
               {amountOk ? formatCop(parsedAmount) : "Escribe el valor en pesos, sin puntos."}
               {extra ? ` · incluye ${formatCop(extra)} de adicional` : ""}
             </span>
           </label>
           {needsReason ? (
             <label className="block">
-              <span className="mb-2 block text-sm text-[#FBBF24]">
+              <span className="mb-2 block text-sm text-warn">
                 Descuento de {formatCop(listTotal - parsedAmount)}. ¿Por qué?
               </span>
               <input
@@ -328,14 +328,14 @@ export function CheckoutForm({
         <div className="flex flex-col gap-5">
           {!appointment && !walkIn?.memberId && barbers && barbers.length > 1 ? (
             <div>
-              <p className="mb-2 text-sm text-[#CBD5E1]">¿Quién lo atendió?</p>
+              <p className="mb-2 text-sm text-fg-2">¿Quién lo atendió?</p>
               <div className="flex flex-wrap gap-2">
                 {barbers.map((item) => (
                   <button
                     key={item.id}
                     aria-pressed={memberId === item.id}
                     className={`h-12 cursor-pointer rounded-xl border px-4 text-sm ${
-                      memberId === item.id ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
+                      memberId === item.id ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg-2"
                     }`}
                     onClick={() => setMemberId(item.id)}
                     type="button"
@@ -348,7 +348,7 @@ export function CheckoutForm({
           ) : null}
           {products.length > 0 ? (
             <details className="group" onToggle={(event) => setProductsOpen(event.currentTarget.open)} open={productsOpen}>
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-[#D97706]">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-link">
                 <span>
                   <ShoppingBag aria-hidden="true" className="mr-2 inline" size={16} />
                   {productsTotal > 0 ? `Productos: ${formatCop(productsTotal)}` : "¿Vendiste algún producto?"}
@@ -362,7 +362,7 @@ export function CheckoutForm({
             </details>
           ) : null}
           <div>
-            <p className="mb-2 text-sm text-[#CBD5E1]">¿Cómo pagó?</p>
+            <p className="mb-2 text-sm text-fg-2">¿Cómo pagó?</p>
             <div className="grid grid-cols-3 gap-2">
               {methods.map((item) => {
                 const Icon = item.icon;
@@ -373,8 +373,8 @@ export function CheckoutForm({
                     aria-pressed={active}
                     className={`flex h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border text-sm transition ${
                       active
-                        ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]"
-                        : "border-white/10 text-[#CBD5E1] hover:border-white/25"
+                        ? "border-primary bg-primary font-semibold text-on-primary"
+                        : "border-line text-fg-2 hover:border-line-strong"
                     }`}
                     onClick={() => setMethod(item.id)}
                     type="button"
@@ -387,7 +387,7 @@ export function CheckoutForm({
             </div>
           </div>
           <div>
-            <p className="mb-2 text-sm text-[#CBD5E1]">Propina</p>
+            <p className="mb-2 text-sm text-fg-2">Propina</p>
             <div className="grid grid-cols-4 gap-2">
               {tipOptions.map((value) => (
                 <button
@@ -395,8 +395,8 @@ export function CheckoutForm({
                   aria-pressed={tip === String(value)}
                   className={`h-12 cursor-pointer rounded-xl border text-sm tabular-nums ${
                     tip === String(value)
-                      ? "border-[#D97706] text-[#FBBF24]"
-                      : "border-white/10 text-[#CBD5E1]"
+                      ? "border-primary text-link"
+                      : "border-line text-fg-2"
                   }`}
                   onClick={() => setTip(String(value))}
                   type="button"
@@ -416,7 +416,7 @@ export function CheckoutForm({
             />
           </div>
           <div className={`${cardClass} flex items-center justify-between p-4`}>
-            <span className="text-sm text-[#CBD5E1]">Total que recibes</span>
+            <span className="text-sm text-fg-2">Total que recibes</span>
             <span className="text-xl font-semibold tabular-nums">
               {formatCop(parsedAmount + (/^\d+$/.test(tip) ? Number(tip) : 0) + productsTotal)}
             </span>

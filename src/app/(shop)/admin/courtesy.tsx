@@ -41,15 +41,15 @@ export function CourtesyShop() {
     <details className={`${cardClass} group mt-8 p-4`} open={Boolean(state?.ok) || undefined}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
         Agregar una barbería de cortesía
-        <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
-        <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
+        <span className="text-sm font-normal text-link group-open:hidden">Abrir</span>
+        <span className="hidden text-sm font-normal text-link group-open:inline">Cerrar</span>
       </summary>
       {state?.ok && state.code ? (
         <div className="mt-3 flex flex-col gap-3">
           <Notice tone="ok">{state.message}</Notice>
-          <div className="rounded-xl bg-[#14532D]/40 px-4 py-4 text-center">
-            <p className="text-4xl font-semibold tracking-[0.4em] tabular-nums text-[#BBF7D0]">{state.code}</p>
-            <p className="mt-2 text-sm text-[#BBF7D0]">
+          <div className="rounded-xl bg-ok-soft px-4 py-4 text-center">
+            <p className="text-4xl font-semibold tracking-[0.4em] tabular-nums text-ok">{state.code}</p>
+            <p className="mt-2 text-sm text-ok">
               Dale este código a {state.email}. Entra a la página, toca «¿Olvidaste tu contraseña?», escribe su correo, el código y
               la contraseña que quiera. Vale 10 minutos; si se vence, usa «Soporte» en su barbería para generar otro.
             </p>
@@ -57,7 +57,7 @@ export function CourtesyShop() {
         </div>
       ) : (
         <form action={action} className="mt-3 flex flex-col gap-3">
-          <p className="text-sm text-[#CBD5E1]">
+          <p className="text-sm text-fg-2">
             Crea la cuenta del dueño y su barbería con meses de plan regalados. Él crea su contraseña con un código que verás aquí.
           </p>
           <Field label="Nombre del dueño">

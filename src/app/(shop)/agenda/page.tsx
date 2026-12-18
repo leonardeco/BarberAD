@@ -17,12 +17,12 @@ import { NewAppointment } from "./new-appointment";
 export const metadata = { title: "Agenda" };
 
 const statusLabel: Record<AgendaAppointment["status"] | "confirmed" | "started", { text: string; className: string }> = {
-  booked: { text: "Reservada", className: "bg-[#1D4ED8]/30 text-[#BFDBFE]" },
-  confirmed: { text: "Confirmada", className: "bg-[#D97706]/20 text-[#FBBF24]" },
-  started: { text: "En silla", className: "bg-[#7C3AED]/30 text-[#DDD6FE]" },
-  done: { text: "Atendida", className: "bg-[#14532D]/50 text-[#BBF7D0]" },
-  cancelled: { text: "Cancelada", className: "bg-white/10 text-[#94A3B8]" },
-  no_show: { text: "No vino", className: "bg-[#7F1D1D]/50 text-[#FECACA]" },
+  booked: { text: "Reservada", className: "bg-info-soft text-info" },
+  confirmed: { text: "Confirmada", className: "bg-primary/20 text-link" },
+  started: { text: "En silla", className: "bg-vio-soft text-vio" },
+  done: { text: "Atendida", className: "bg-ok-soft text-ok" },
+  cancelled: { text: "Cancelada", className: "bg-chip text-fg-3" },
+  no_show: { text: "No vino", className: "bg-err-soft text-err" },
 };
 
 function statusOf(item: AgendaAppointment) {
@@ -120,13 +120,13 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
               <section key={member.id}>
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="text-lg font-semibold">{member.name}</h2>
-                  <p className="text-sm text-[#94A3B8]">
+                  <p className="text-sm text-fg-3">
                     {member.hours.length ? member.hours.map((h) => `${hm(h.start)}–${hm(h.end)}`).join(", ") : "No trabaja este día"}
                   </p>
                 </div>
                 {agenda.blocks.filter((block) => block.memberId === member.id).map((block) => (
-                  <div key={block.id} className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2">
-                    <p className="min-w-0 break-words text-sm text-[#CBD5E1]">
+                  <div key={block.id} className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-line bg-hover px-4 py-2">
+                    <p className="min-w-0 break-words text-sm text-fg-2">
                       <Ban aria-hidden="true" className="mr-1.5 inline" size={14} />
                       {block.allDay ? "Todo el día bloqueado" : `Bloqueado ${timeLabel(block.startsAt, ctx.timezone)}–${timeLabel(block.endsAt, ctx.timezone)}`}
                       {block.reason ? ` · ${block.reason}` : ""}
@@ -140,7 +140,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                   </div>
                 ))}
                 {items.length === 0 ? (
-                  <p className="mt-2 rounded-xl border border-dashed border-white/15 px-4 py-3 text-sm text-[#94A3B8]">Sin citas.</p>
+                  <p className="mt-2 rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-fg-3">Sin citas.</p>
                 ) : (
                   <ul className="mt-2 flex flex-col gap-2">
                     {items.map((item) => {
@@ -157,7 +157,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                               <p className="truncate font-medium">{item.clientName}</p>
                               <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>{status.text}</span>
                             </div>
-                            <p className="text-sm text-[#CBD5E1]">
+                            <p className="text-sm text-fg-2">
                               {item.serviceName} · hasta {timeLabel(item.endsAt, ctx.timezone)}
                               {item.source === "public" ? " · reservó en línea" : ""}
                             </p>
@@ -188,7 +188,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                   ) : null}
                                 </div>
                                 <details className="group">
-                                  <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#94A3B8]">
+                                  <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-fg-3">
                                     <span className="group-open:hidden">Más opciones</span>
                                     <span className="hidden group-open:inline">Cerrar</span>
                                   </summary>
@@ -221,7 +221,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                                 </details>
                               </div>
                             ) : item.status === "done" && item.charged !== null ? (
-                              <p className="mt-1 text-sm text-[#BBF7D0]">Cobrada: {formatCop(item.charged)}</p>
+                              <p className="mt-1 text-sm text-ok">Cobrada: {formatCop(item.charged)}</p>
                             ) : null}
                           </div>
                         </li>
@@ -252,8 +252,8 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         />
       ) : null}
       {services.length === 0 && ctx.role === "owner" ? (
-        <p className="mt-6 text-sm text-[#94A3B8]">
-          <Plus aria-hidden="true" className="inline" size={14} /> Para cobrar las citas, <Link className="text-[#D97706]" href="/servicios">arma tu carta</Link>.
+        <p className="mt-6 text-sm text-fg-3">
+          <Plus aria-hidden="true" className="inline" size={14} /> Para cobrar las citas, <Link className="text-link" href="/servicios">arma tu carta</Link>.
         </p>
       ) : null}
     </>

@@ -28,7 +28,7 @@ export function WalkIns({
         <h2 className="text-lg font-semibold" id="turnos">
           Turnos sin cita
         </h2>
-        <p className="text-sm text-[#94A3B8]">{waiting === 1 ? "1 esperando" : `${waiting} esperando`}</p>
+        <p className="text-sm text-fg-3">{waiting === 1 ? "1 esperando" : `${waiting} esperando`}</p>
       </div>
       {turns.length > 0 ? (
         <ul className="mt-2 flex flex-col gap-2">
@@ -42,13 +42,13 @@ export function WalkIns({
                   <p className="min-w-0 truncate font-medium">{turn.clientName || `Turno ${index + 1}`}</p>
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      turn.status === "attending" ? "bg-[#7C3AED]/30 text-[#DDD6FE]" : "bg-[#D97706]/20 text-[#FBBF24]"
+                      turn.status === "attending" ? "bg-vio-soft text-vio" : "bg-primary/20 text-link"
                     }`}
                   >
                     {turn.status === "attending" ? "En silla" : "Esperando"}
                   </span>
                 </div>
-                <p className="text-sm text-[#CBD5E1]">
+                <p className="text-sm text-fg-2">
                   Llegó {turn.time}
                   {turn.status === "waiting" ? ` · hace ${turn.waitMin} min` : ""}
                   {turn.serviceName ? ` · ${turn.serviceName}` : ""}
@@ -111,10 +111,10 @@ export function WalkIns({
       <details className={`${cardClass} group mt-2 p-4`}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
           <span className="inline-flex items-center gap-2">
-            <UserPlus aria-hidden="true" className="text-[#D97706]" size={18} /> Anotar a quien llegó
+            <UserPlus aria-hidden="true" className="text-link" size={18} /> Anotar a quien llegó
           </span>
-          <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
-          <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
+          <span className="text-sm font-normal text-link group-open:hidden">Abrir</span>
+          <span className="hidden text-sm font-normal text-link group-open:inline">Cerrar</span>
         </summary>
         <NewWalkIn barbers={owner ? barbers : barbers.filter((barber) => barber.id === selfId)} services={services} />
       </details>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Banknote, Scissors, BarChart3 } from "lucide-react";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 const points = [
   { icon: Scissors, text: "Cobras un corte en tres toques, de pie junto a la silla." },
@@ -18,13 +19,16 @@ export function AuthFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-[#1E293B] p-12 lg:flex">
+    <div className="relative min-h-dvh lg:grid lg:grid-cols-2">
+      <div className="absolute right-4 top-4 z-10">
+        <ThemeToggle />
+      </div>
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface p-12 lg:flex">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -bottom-24 h-96 w-96 rounded-full opacity-[0.08]"
+          className="pointer-events-none absolute -right-24 -bottom-24 h-96 w-96 rounded-full "
           style={{
-            background: "repeating-linear-gradient(135deg, #D97706 0 18px, transparent 18px 36px)",
+            background: "repeating-linear-gradient(135deg, color-mix(in srgb, var(--c-primary) 10%, transparent) 0 18px, transparent 18px 36px)",
           }}
         />
         <Logo />
@@ -34,8 +38,8 @@ export function AuthFrame({
           </p>
           <ul className="mt-8 flex max-w-md flex-col gap-4">
             {points.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-[#CBD5E1]">
-                <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#D97706]/15 text-[#D97706]">
+              <li key={text} className="flex items-start gap-3 text-fg-2">
+                <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-link">
                   <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
                 </span>
                 {text}
@@ -43,14 +47,14 @@ export function AuthFrame({
             ))}
           </ul>
         </div>
-        <p className="relative text-sm text-[#CBD5E1]">Hecho para barberías en Colombia.</p>
+        <p className="relative text-sm text-fg-2">Hecho para barberías en Colombia.</p>
       </aside>
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10">
         <div className="lg:hidden">
           <Logo size={36} />
         </div>
         <h1 className="mt-8 text-3xl font-semibold tracking-tight lg:mt-0">{title}</h1>
-        {detail ? <p className="mt-2 text-[#CBD5E1]">{detail}</p> : null}
+        {detail ? <p className="mt-2 text-fg-2">{detail}</p> : null}
         {children}
       </main>
     </div>

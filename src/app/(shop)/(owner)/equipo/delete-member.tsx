@@ -14,19 +14,19 @@ export function DeleteMember({ memberId, name, active, owed }: { memberId: strin
     <>
       <button
         aria-label={`Eliminar a ${name}`}
-        className="absolute right-3 top-3 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl text-[#94A3B8] hover:bg-white/5 hover:text-[#FECACA]"
+        className="absolute right-3 top-3 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl text-fg-3 hover:bg-hover hover:text-err"
         onClick={() => setAsking(!asking)}
         type="button"
       >
         <Trash2 aria-hidden="true" size={20} />
       </button>
       {asking ? (
-        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[#7F1D1D] p-3">
+        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-err-soft p-3">
           <p className="font-semibold">¿Qué quieres hacer con {name}?</p>
           {active ? (
             <form action={deactivateMemberAction} className="flex flex-col gap-2">
               <input name="memberId" type="hidden" value={memberId} />
-              <p className="text-sm text-[#CBD5E1]">
+              <p className="text-sm text-fg-2">
                 <strong>Finalizar contrato:</strong> deja de trabajar contigo. Ya no puede entrar y queda inactivo, con todo su historial guardado. Lo puedes reactivar.
                 {owed ? ` Ojo: todavía se le deben ${owed}; págaselo en Liquidar.` : ""}
               </p>
@@ -37,7 +37,7 @@ export function DeleteMember({ memberId, name, active, owed }: { memberId: strin
           ) : null}
           <form action={action} className="flex flex-col gap-2">
             <input name="memberId" type="hidden" value={memberId} />
-            <p className="text-sm text-[#CBD5E1]">
+            <p className="text-sm text-fg-2">
               <strong>Eliminar del todo:</strong> se borra su cuenta y desaparece. Solo se puede si todavía no tiene cobros, citas ni ventas.
             </p>
             {state?.message && !state.ok ? <Notice tone="error">{state.message}</Notice> : null}

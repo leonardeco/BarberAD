@@ -34,13 +34,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{client.name}</p>
-                  <p className="text-sm text-[#94A3B8]">
+                  <p className="text-sm text-fg-3">
                     {client.visits === 1 ? "1 visita" : `${client.visits} visitas`}
                     {client.noShows ? ` · ${client.noShows} sin venir` : ""}
                     {client.lastVisit ? ` · última ${dayLabel(client.lastVisit, "short").toLowerCase()}` : ""}
                   </p>
                   {client.nextVisit ? (
-                    <p className="text-sm text-[#BFDBFE]">
+                    <p className="text-sm text-info">
                       Próxima: {dayLabel(client.nextVisit.slice(0, 10), "short").toLowerCase()}, {client.nextVisit.slice(11)}
                     </p>
                   ) : null}
@@ -55,8 +55,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                   <MessageCircle aria-hidden="true" size={18} />
                 </a>
               </div>
-              <details className="group mt-2 border-t border-white/5 pt-1">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#D97706]">
+              <details className="group mt-2 border-t border-line-soft pt-1">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-link">
                   <span className="group-open:hidden">{client.notes ? `Notas: ${client.notes.slice(0, 60)}${client.notes.length > 60 ? "…" : ""}` : "Agregar notas"}</span>
                   <span className="hidden group-open:inline">Cerrar</span>
                 </summary>

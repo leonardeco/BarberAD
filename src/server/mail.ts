@@ -83,7 +83,7 @@ async function deliver(message: Message, localNote: string) {
 export async function sendPasswordReset(email: string, link: string) {
   const text = `Hola:\n\nPara crear una contraseña nueva en BarberAD, abre este enlace:\n${link}\n\nVence en 30 minutos y sirve una sola vez. Si no lo pediste, ignora este correo: tu contraseña sigue igual.`;
   const html = `<p>Hola:</p><p>Para crear una contraseña nueva en BarberAD, toca el botón:</p>
-<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#D97706;color:#0F172A;border-radius:10px;text-decoration:none;font-weight:600">Crear contraseña nueva</a></p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#2563EB;color:#FFFFFF;border-radius:10px;text-decoration:none;font-weight:600">Crear contraseña nueva</a></p>
 <p style="color:#64748B">Vence en 30 minutos y sirve una sola vez. Si no lo pediste, ignora este correo: tu contraseña sigue igual.</p>`;
   await deliver(
     { to: email, subject: "Crea tu contraseña nueva en BarberAD", text, html },

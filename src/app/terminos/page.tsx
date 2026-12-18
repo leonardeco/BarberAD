@@ -49,7 +49,7 @@ export default function TermsPage() {
       <h2>5. Datos personales</h2>
       <p>
         El tratamiento de datos se rige por la{" "}
-        <Link className="text-[#D97706]" href="/privacidad">
+        <Link className="text-link" href="/privacidad">
           Política de tratamiento de datos
         </Link>
         . La barbería es responsable de los datos de sus clientes y de contar con su autorización.

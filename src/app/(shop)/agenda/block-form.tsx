@@ -21,8 +21,8 @@ export function BlockForm({
     <details className={`${cardClass} group mt-6 p-4`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
         Bloquear horas o días
-        <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
-        <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
+        <span className="text-sm font-normal text-link group-open:hidden">Abrir</span>
+        <span className="hidden text-sm font-normal text-link group-open:inline">Cerrar</span>
       </summary>
       <form {...keep} className="mt-3 flex flex-col gap-4" key={day} onReset={() => setAllDay(false)}>
         {members.length > 1 ? (
@@ -38,8 +38,8 @@ export function BlockForm({
         ) : (
           <input name="memberId" type="hidden" value={members[0]?.id ?? ""} />
         )}
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm text-[#CBD5E1]">
-          <input checked={allDay} className="h-5 w-5 accent-[#D97706]" name="allDay" onChange={(event) => setAllDay(event.target.checked)} type="checkbox" />
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm text-fg-2">
+          <input checked={allDay} className="h-5 w-5 accent-primary" name="allDay" onChange={(event) => setAllDay(event.target.checked)} type="checkbox" />
           Días completos (vacaciones, permiso)
         </label>
         {allDay ? (

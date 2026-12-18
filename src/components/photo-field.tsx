@@ -98,7 +98,7 @@ export function PhotoField({
       <h2 className="font-semibold">{title}</h2>
       <div className="flex items-center gap-4">
         <Avatar name={name} size={80} square={logo} src={shown} />
-        <p className="text-sm text-[#CBD5E1]">{hint}</p>
+        <p className="text-sm text-fg-2">{hint}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <label className={`${quietButtonClass} cursor-pointer ${saving ? "opacity-50" : ""}`}>
@@ -114,7 +114,7 @@ export function PhotoField({
           </button>
         </form>
       </div>
-      {saving ? <p className="text-sm text-[#94A3B8]">Subiendo…</p> : null}
+      {saving ? <p className="text-sm text-fg-3">Subiendo…</p> : null}
       {message ? <Notice tone={ok ? "ok" : "error"}>{message}</Notice> : null}
     </section>
   );

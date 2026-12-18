@@ -10,9 +10,9 @@ export function OwnerCode({ shopId }: { shopId: string }) {
     <form action={action} className="flex flex-col gap-2">
       <input name="shopId" type="hidden" value={shopId} />
       {state?.ok ? (
-        <div className="rounded-xl bg-[#14532D]/40 px-4 py-3 text-center">
-          <p className="text-3xl font-semibold tracking-[0.4em] tabular-nums text-[#BBF7D0]">{state.code}</p>
-          <p className="mt-1 text-xs text-[#BBF7D0]">{state.message} El dueño lo escribe en Recuperar contraseña con su correo.</p>
+        <div className="rounded-xl bg-ok-soft px-4 py-3 text-center">
+          <p className="text-3xl font-semibold tracking-[0.4em] tabular-nums text-ok">{state.code}</p>
+          <p className="mt-1 text-xs text-ok">{state.message} El dueño lo escribe en Recuperar contraseña con su correo.</p>
         </div>
       ) : (
         <>

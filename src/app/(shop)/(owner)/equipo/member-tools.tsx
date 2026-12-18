@@ -9,7 +9,7 @@ import { useKeepTyped } from "@/components/keep-typed";
 export function ReactivateMember({ memberId }: { memberId: string }) {
   const [state, action, pending] = useActionState(reactivateMemberAction, null);
   return (
-    <form action={action} className="mt-3 flex flex-col gap-2 border-t border-white/5 pt-3">
+    <form action={action} className="mt-3 flex flex-col gap-2 border-t border-line-soft pt-3">
       <input name="memberId" type="hidden" value={memberId} />
       {state?.message && !state.ok ? <Notice tone="error">{state.message}</Notice> : null}
       <button className={`${quietButtonClass} w-full`} disabled={pending} type="submit">

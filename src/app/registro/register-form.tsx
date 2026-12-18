@@ -31,11 +31,11 @@ export function RegisterForm({ google }: { google: boolean }) {
         <Field label="Contraseña" hint="Mínimo 8 caracteres.">
           <PasswordInput name="password" autoComplete="new-password" minLength={8} required />
         </Field>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3">
-          <input className="mt-1 h-5 w-5 accent-[#D97706]" defaultChecked name="takesAppointments" type="checkbox" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
+          <input className="mt-1 h-5 w-5 accent-primary" defaultChecked name="takesAppointments" type="checkbox" />
           <span>
             <span className="block text-sm font-medium">Yo también atiendo clientes</span>
-            <span className="block text-xs text-[#94A3B8]">
+            <span className="block text-xs text-fg-3">
               Tendrás agenda propia de lunes a sábado, de 9:00 a 19:00. La cambias después en Horarios.
             </span>
           </span>
@@ -46,9 +46,9 @@ export function RegisterForm({ google }: { google: boolean }) {
         </button>
         <Legal />
       </form>
-      <p className="mt-6 text-sm text-[#CBD5E1]">
+      <p className="mt-6 text-sm text-fg-2">
         ¿Ya tienes cuenta?{" "}
-        <Link className="text-[#D97706]" href="/entrar">
+        <Link className="text-link" href="/entrar">
           Entra
         </Link>
       </p>

@@ -33,10 +33,10 @@ export function ProductPicker({
       {products.map((product) => {
         const qty = cart[product.id] ?? 0;
         return (
-          <li key={product.id} className={`${cardClass} flex items-center gap-3 px-3 py-2 ${qty ? "border-[#D97706]/60" : ""}`}>
+          <li key={product.id} className={`${cardClass} flex items-center gap-3 px-3 py-2 ${qty ? "border-primary/60" : ""}`}>
             <span className="min-w-0 flex-1">
               <span className="block break-words font-medium leading-snug">{product.name}</span>
-              <span className="block break-words text-sm text-[#94A3B8]">
+              <span className="block break-words text-sm text-fg-3">
                 {formatCop(product.salePrice)} · quedan {product.stock}
                 {product.brand ? ` · ${product.brand}` : ""}
               </span>
@@ -44,7 +44,7 @@ export function ProductPicker({
             <span className="flex shrink-0 items-center gap-1">
               <button
                 aria-label={`Quitar una unidad de ${product.name}`}
-                className="inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#CBD5E1] disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-line text-fg-2 disabled:cursor-not-allowed disabled:opacity-30"
                 disabled={qty === 0}
                 onClick={() => set(product.id, qty - 1)}
                 type="button"
@@ -56,7 +56,7 @@ export function ProductPicker({
               </span>
               <button
                 aria-label={`Agregar una unidad de ${product.name}`}
-                className="inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#CBD5E1] disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-line text-fg-2 disabled:cursor-not-allowed disabled:opacity-30"
                 disabled={qty >= product.stock}
                 onClick={() => set(product.id, qty + 1)}
                 type="button"

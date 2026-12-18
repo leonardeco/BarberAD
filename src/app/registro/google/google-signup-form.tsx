@@ -22,11 +22,11 @@ export function GoogleSignupForm({ email, name }: { email: string; name: string 
         <Field label="WhatsApp de la barbería" hint="Tus clientes lo ven en tu página de reservas.">
           <input autoComplete="tel" className={inputClass} inputMode="tel" maxLength={20} name="phone" placeholder="300 123 4567" required type="tel" />
         </Field>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3">
-          <input className="mt-1 h-5 w-5 accent-[#D97706]" defaultChecked name="takesAppointments" type="checkbox" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
+          <input className="mt-1 h-5 w-5 accent-primary" defaultChecked name="takesAppointments" type="checkbox" />
           <span>
             <span className="block text-sm font-medium">Yo también atiendo clientes</span>
-            <span className="block text-xs text-[#94A3B8]">Tendrás agenda propia de lunes a sábado, de 9:00 a 19:00.</span>
+            <span className="block text-xs text-fg-3">Tendrás agenda propia de lunes a sábado, de 9:00 a 19:00.</span>
           </span>
         </label>
         {state?.message ? <Notice tone="error">{state.message}</Notice> : null}

@@ -20,7 +20,7 @@ export type EditableMember = {
   owed: string;
 };
 
-const sectionClass = "flex flex-col gap-3 rounded-xl border border-white/10 p-3";
+const sectionClass = "flex flex-col gap-3 rounded-xl border border-line p-3";
 
 function DataForm({ member }: { member: EditableMember }) {
   const [state, action, pending] = useActionState(updateMemberDataAction, null);
@@ -51,7 +51,7 @@ function FinishContract({ member }: { member: EditableMember }) {
       <h3 className="font-semibold">Finalizar contrato</h3>
       {asking ? (
         <>
-          <p className="text-sm text-[#CBD5E1]">
+          <p className="text-sm text-fg-2">
             {member.owed
               ? `A ${member.name} todavía se le deben ${member.owed} entre comisión y propinas, menos sus vales. Lo mejor es pagarle antes en Liquidar. Si lo finalizas igual, esa deuda queda anotada y se la puedes pagar después.`
               : `A ${member.name} no se le debe nada.`}{" "}
@@ -74,7 +74,7 @@ function FinishContract({ member }: { member: EditableMember }) {
         </>
       ) : (
         <>
-          <p className="text-sm text-[#CBD5E1]">Cuando deja de trabajar contigo. No se borra nada de lo que hizo.</p>
+          <p className="text-sm text-fg-2">Cuando deja de trabajar contigo. No se borra nada de lo que hizo.</p>
           <button className={`${quietButtonClass} w-full`} onClick={() => setAsking(true)} type="button">
             Finalizar contrato
           </button>
@@ -86,7 +86,7 @@ function FinishContract({ member }: { member: EditableMember }) {
 
 export function MemberEditor({ member }: { member: EditableMember }) {
   return (
-    <details className="group mt-3 border-t border-white/5 pt-3">
+    <details className="group mt-3 border-t border-line-soft pt-3">
       <summary className={`${quietButtonClass} w-full list-none`}>
         <Pencil aria-hidden="true" size={16} />
         <span className="group-open:hidden">Editar</span>

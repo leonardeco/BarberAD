@@ -58,12 +58,12 @@ export function ProductSale({
   if (done) {
     return (
       <section className={`${cardClass} p-6 text-center`}>
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#14532D] text-[#BBF7D0]">
+        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-ok-soft text-ok">
           <Check aria-hidden="true" size={28} strokeWidth={2.5} />
         </span>
-        <p className="mt-4 text-sm text-[#CBD5E1]">{done.lines.map((line) => `${line.qty} × ${line.productName}`).join(", ")}</p>
+        <p className="mt-4 text-sm text-fg-2">{done.lines.map((line) => `${line.qty} × ${line.productName}`).join(", ")}</p>
         <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatCop(done.total)}</p>
-        {done.commission ? <p className="mt-2 text-sm text-[#CBD5E1]">Comisión {formatCop(done.commission)}</p> : null}
+        {done.commission ? <p className="mt-2 text-sm text-fg-2">Comisión {formatCop(done.commission)}</p> : null}
         <div className="mt-6 flex flex-col gap-2">
           <button
             className={buttonClass}
@@ -89,7 +89,7 @@ export function ProductSale({
       <div className="flex items-center gap-3">
         <button
           aria-label="Volver a los servicios"
-          className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#CBD5E1]"
+          className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line text-fg-2"
           onClick={onBack}
           type="button"
         >
@@ -100,14 +100,14 @@ export function ProductSale({
       <ProductPicker cart={cart} onChange={setCart} products={products} />
       {barbers && barbers.length > 1 ? (
         <div>
-          <p className="mb-2 text-sm text-[#CBD5E1]">¿Quién vendió?</p>
+          <p className="mb-2 text-sm text-fg-2">¿Quién vendió?</p>
           <div className="flex flex-wrap gap-2">
             {barbers.map((item) => (
               <button
                 key={item.id}
                 aria-pressed={memberId === item.id}
                 className={`h-12 cursor-pointer rounded-xl border px-4 text-sm ${
-                  memberId === item.id ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
+                  memberId === item.id ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg-2"
                 }`}
                 onClick={() => setMemberId(item.id)}
                 type="button"
@@ -119,7 +119,7 @@ export function ProductSale({
         </div>
       ) : null}
       <div>
-        <p className="mb-2 text-sm text-[#CBD5E1]">¿Cómo pagó?</p>
+        <p className="mb-2 text-sm text-fg-2">¿Cómo pagó?</p>
         <div className="grid grid-cols-3 gap-2">
           {methods.map((item) => {
             const Icon = item.icon;
@@ -129,7 +129,7 @@ export function ProductSale({
                 key={item.id}
                 aria-pressed={active}
                 className={`flex h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border text-sm transition ${
-                  active ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1] hover:border-white/25"
+                  active ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg-2 hover:border-line-strong"
                 }`}
                 onClick={() => setMethod(item.id)}
                 type="button"
@@ -142,7 +142,7 @@ export function ProductSale({
         </div>
       </div>
       <div className={`${cardClass} flex items-center justify-between p-4`}>
-        <span className="text-sm text-[#CBD5E1]">Total</span>
+        <span className="text-sm text-fg-2">Total</span>
         <span className="text-xl font-semibold tabular-nums">{formatCop(total)}</span>
       </div>
       {message ? <Notice tone="error">{message}</Notice> : null}

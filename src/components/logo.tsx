@@ -1,33 +1,31 @@
-import { useId } from "react";
-
-export function LogoMark({ size = 40 }: { size?: number }) {
-  const clip = useId();
+function ThemedImages({ light, dark, width, height }: { light: string; dark: string; width: number; height: number }) {
   return (
-    <svg aria-hidden="true" height={size} viewBox="0 0 64 64" width={size}>
-      <defs>
-        <clipPath id={clip}>
-          <rect height="38" rx="7" width="14" x="25" y="13" />
-        </clipPath>
-      </defs>
-      <rect fill="#0F172A" height="64" rx="16" stroke="rgba(248,250,252,0.12)" strokeWidth="2" width="64" />
-      <rect fill="#D97706" height="46" rx="11" width="22" x="21" y="9" />
-      <rect fill="#0F172A" height="38" rx="7" width="14" x="25" y="13" />
-      <g clipPath={`url(#${clip})`} fill="#D97706">
-        <path d="M20 21 44 9v7L20 28z" />
-        <path d="M20 35 44 23v7L20 42z" />
-        <path d="M20 49 44 37v7L20 56z" />
-      </g>
-    </svg>
+    <span aria-label="BarberAD" className="inline-flex shrink-0" role="img">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img alt="" className="logo-claro" decoding="async" height={height} loading="lazy" src={light} width={width} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img alt="" className="logo-oscuro" decoding="async" height={height} loading="lazy" src={dark} width={width} />
+    </span>
   );
 }
 
-export function Logo({ size = 40 }: { size?: number }) {
+export function LogoMark({ size = 40 }: { size?: number }) {
   return (
-    <span className="inline-flex items-center gap-3">
-      <LogoMark size={size} />
-      <span className="text-xl font-bold tracking-tight">
-        Barber<span className="text-[#D97706]">AD</span>
-      </span>
-    </span>
+    <ThemedImages dark="/brand/logo-mark-oscuro.png" height={size} light="/brand/logo-mark-claro.png" width={size} />
+  );
+}
+
+// El logo completo (marca + nombre + lema) mide 1784x640: relacion 2.7875.
+// `size` conserva el sentido de antes (alto de la marca); el logo completo es ~1.5 veces mas alto.
+export function Logo({ size = 40 }: { size?: number }) {
+  const height = Math.round(size * 1.5);
+  const width = Math.round(height * 2.7875);
+  return (
+    <ThemedImages
+      dark="/brand/logo-completo-oscuro.png"
+      height={height}
+      light="/brand/logo-completo-claro.png"
+      width={width}
+    />
   );
 }

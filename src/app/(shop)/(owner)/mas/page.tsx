@@ -37,12 +37,12 @@ export default async function MorePage() {
         {(admin ? [{ href: "/admin", label: "Administrador", detail: "Todas las barberías y sus indicadores", icon: ShieldCheck }, ...items] : items).map(({ href, label, detail, icon: Icon }) => (
           <li key={href}>
             <Link className={`${cardClass} flex min-h-16 items-center gap-3 px-4`} href={href}>
-              <Icon aria-hidden="true" className="text-[#D97706]" size={20} />
+              <Icon aria-hidden="true" className="text-link" size={20} />
               <span className="flex-1">
                 <span className="block font-medium">{label}</span>
-                <span className="block text-sm text-[#94A3B8]">{detail}</span>
+                <span className="block text-sm text-fg-3">{detail}</span>
               </span>
-              <ChevronRight aria-hidden="true" className="text-[#94A3B8]" size={18} />
+              <ChevronRight aria-hidden="true" className="text-fg-3" size={18} />
             </Link>
           </li>
         ))}

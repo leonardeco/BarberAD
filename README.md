@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/brand.svg" alt="BarberAD" width="280">
+  <img src="public/brand/logo-completo-claro.png" alt="BarberAD" width="280">
 </p>
 
 <p align="center">
@@ -87,6 +87,12 @@ Entra por http://localhost:3000/registro. La contraseña pide al menos 8 caracte
 - **Tu recuperación.** El código para recuperar tu contraseña también llega a `ADMIN_RECOVERY_EMAIL`.
 - **Cortesía.** "Agregar una barbería de cortesía" crea la cuenta del dueño y su barbería con meses de plan regalados (1, 3, 6 o 12); ves un código de 4 números que le das al dueño para que cree su propia contraseña desde "Recuperar contraseña". En cada barbería, "Regalar meses" suma meses al tiempo que le quede. Cada regalo queda anotado con su motivo, y en la lista aparece como "cortesía".
 - **Soporte a un dueño.** En cada barbería, "Dar código de recuperación al dueño" genera un código que ves tú; se lo das al dueño y lo escribe en "Recuperar contraseña" con su correo.
+
+## Tema y marca
+
+- Tema claro y oscuro: la primera vez la app sigue el del celular. El botón sol/luna lo cambia y el navegador recuerda la elección.
+- Los colores viven como tokens en `src/app/globals.css`. Los componentes no usan colores hex; las únicas excepciones son `auth-extras.tsx` (logo de Google) y `photo-field.tsx` (canvas).
+- El logo original está en `docs/brand/logo-original.jpg` y las imágenes derivadas en `public/brand/`.
 
 ## Cómo se cuidan los datos
 

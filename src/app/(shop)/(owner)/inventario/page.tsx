@@ -65,7 +65,7 @@ function ProductList({ title, products, empty }: { title: string; products: Prod
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{product.name}</p>
-                      <p className="text-sm text-[#94A3B8]">
+                      <p className="text-sm text-fg-3">
                         {product.brand ? `${product.brand} · ` : ""}
                         {product.kind === "venta" ? formatCop(product.salePrice) : null}
                         {product.costPrice ? `${product.kind === "venta" ? " · " : ""}costo ${formatCop(product.costPrice)}` : ""}
@@ -74,8 +74,8 @@ function ProductList({ title, products, empty }: { title: string; products: Prod
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className={`text-2xl font-semibold tabular-nums ${isLow ? "text-[#FBBF24]" : ""}`}>{product.stock}</p>
-                      <p className={`text-xs ${isLow ? "text-[#FBBF24]" : "text-[#94A3B8]"}`}>{isLow ? "por acabarse" : "unidades"}</p>
+                      <p className={`text-2xl font-semibold tabular-nums ${isLow ? "text-warn" : ""}`}>{product.stock}</p>
+                      <p className={`text-xs ${isLow ? "text-warn" : "text-fg-3"}`}>{isLow ? "por acabarse" : "unidades"}</p>
                     </div>
                   </div>
                   <ProductActions product={product} />

@@ -21,7 +21,7 @@ export function RescheduleForm({
   const [state, action, pending] = useActionState(rescheduleAction, null);
   const keep = useKeepTyped(action, state, false);
   return (
-    <form {...keep} className="mt-3 flex flex-col gap-3 border-t border-white/5 pt-3">
+    <form {...keep} className="mt-3 flex flex-col gap-3 border-t border-line-soft pt-3">
       <input name="appointmentId" type="hidden" value={appointmentId} />
       <p className="text-sm font-medium">Reprogramar</p>
       <div className="grid gap-3 min-[420px]:grid-cols-2">

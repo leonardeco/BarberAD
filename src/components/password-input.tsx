@@ -19,7 +19,7 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
       />
       <button
         aria-label={visible ? "Ocultar contraseña" : "Ver contraseña"}
-        className="absolute inset-y-0 right-0 inline-flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-[#94A3B8] hover:text-[#F8FAFC]"
+        className="absolute inset-y-0 right-0 inline-flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-fg-3 hover:text-fg"
         onClick={() => setVisible(!visible)}
         type="button"
       >

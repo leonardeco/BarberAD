@@ -39,7 +39,7 @@ export default async function PayoutsPage() {
                   <p className="font-semibold">{row.name}</p>
                   <p className="text-2xl font-semibold tabular-nums">{formatCop(total)}</p>
                 </div>
-                <p className="mt-1 text-sm text-[#CBD5E1]">
+                <p className="mt-1 text-sm text-fg-2">
                   {row.cuts + row.products
                     ? [
                         row.cuts ? (row.cuts === 1 ? "1 corte" : `${row.cuts} cortes`) : "",
@@ -49,12 +49,12 @@ export default async function PayoutsPage() {
                     : "Nada pendiente"}
                 </p>
                 {row.cuts + row.products ? (
-                  <p className="text-sm text-[#94A3B8]">
+                  <p className="text-sm text-fg-3">
                     Comisión {formatCop(row.commission)} + propinas {formatCop(row.tips)}
                   </p>
                 ) : null}
                 {row.advances ? (
-                  <p className="text-sm text-[#FBBF24]">
+                  <p className="text-sm text-warn">
                     {row.cuts + row.products ? `Menos vales ${formatCop(discount)}` : `Vales por descontar ${formatCop(row.advances)}`}
                     {row.cuts + row.products && row.advances > discount ? ` · quedan ${formatCop(row.advances - discount)} para la próxima` : ""}
                   </p>
@@ -71,14 +71,14 @@ export default async function PayoutsPage() {
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Pagos anteriores</h2>
         {history.length === 0 ? (
-          <p className="mt-2 text-sm text-[#94A3B8]">Todavía no has registrado pagos.</p>
+          <p className="mt-2 text-sm text-fg-3">Todavía no has registrado pagos.</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {history.map((row) => (
               <li key={row.id} className={`${cardClass} flex items-center justify-between gap-3 p-4`}>
                 <div>
                   <p className="font-medium">{row.memberName}</p>
-                  <p className="text-sm text-[#94A3B8]">
+                  <p className="text-sm text-fg-3">
                     {row.cuts === 1 ? "1 corte" : `${row.cuts} cortes`} · {span(row.from, row.to)} · pagado {dayLabel(row.paidAt.slice(0, 10), "short").toLowerCase()}
                     {row.advanceDeducted ? ` · vales ${formatCop(row.advanceDeducted)}` : ""}
                   </p>

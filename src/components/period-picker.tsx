@@ -20,7 +20,7 @@ export function PeriodPicker({
             key={item.key}
             aria-current={period.key === item.key ? "page" : undefined}
             className={`inline-flex h-12 shrink-0 items-center rounded-full border px-4 text-sm ${
-              period.key === item.key ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
+              period.key === item.key ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg-2"
             }`}
             href={`${basePath}?p=${item.key}`}
           >
@@ -34,14 +34,14 @@ export function PeriodPicker({
         </div>
       ) : null}
       <details className={`${cardClass} mb-6 px-4 py-1`} open={period.key === "rango" || Boolean(period.error)}>
-        <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-[#D97706]">Elegir fechas</summary>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center text-sm text-link">Elegir fechas</summary>
         <form action={basePath} key={`${period.from}-${period.to}`} className="grid grid-cols-2 items-end gap-2 pb-3">
           <input name="p" type="hidden" value="rango" />
-          <label className="text-xs text-[#94A3B8]">
+          <label className="text-xs text-fg-3">
             Desde
             <input className={`${inputClass} mt-1 min-w-0 px-2`} defaultValue={period.from} max={today} name="desde" type="date" />
           </label>
-          <label className="text-xs text-[#94A3B8]">
+          <label className="text-xs text-fg-3">
             Hasta
             <input className={`${inputClass} mt-1 min-w-0 px-2`} defaultValue={period.to} max={today} name="hasta" type="date" />
           </label>

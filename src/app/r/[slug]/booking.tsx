@@ -102,19 +102,19 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
   if (done && service) {
     return (
       <section className={`${cardClass} p-6 text-center`}>
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#14532D] text-[#BBF7D0]">
+        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-ok-soft text-ok">
           <CalendarCheck aria-hidden="true" size={28} />
         </span>
         <h2 className="mt-4 text-xl font-semibold">¡Listo, tu cita quedó reservada!</h2>
-        <p className="mt-2 text-[#CBD5E1]">
+        <p className="mt-2 text-fg-2">
           {service.name} con {done.memberName}
         </p>
         <p className="mt-1 text-lg font-semibold">{longWhen(done.startsAt, shop.timezone)}</p>
-        <p className="mt-4 text-sm text-[#94A3B8]">
+        <p className="mt-4 text-sm text-fg-3">
           Te escribiremos por WhatsApp para recordártela. Si no puedes venir, cancélala para que otro cliente aproveche la
           hora.
         </p>
-        <a className="mt-4 inline-flex h-12 items-center justify-center text-sm text-[#D97706]" href={`/c/${done.token}`}>
+        <a className="mt-4 inline-flex h-12 items-center justify-center text-sm text-link" href={`/c/${done.token}`}>
           Ver o cancelar mi cita
         </a>
       </section>
@@ -127,7 +127,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
         {step > 1 ? (
           <button
             aria-label="Volver"
-            className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#CBD5E1]"
+            className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line text-fg-2"
             onClick={() => setStep(step - 1)}
             type="button"
           >
@@ -137,8 +137,8 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
         <ol aria-label={`Paso ${step} de ${steps.length}`} className="grid flex-1 grid-cols-4 gap-2">
           {steps.map((label, index) => (
             <li key={label}>
-              <span className={`block h-1.5 rounded-full ${index < step ? "bg-[#D97706]" : "bg-white/10"}`} />
-              <span className={`mt-1.5 block text-xs ${index + 1 === step ? "text-[#F8FAFC]" : "text-[#94A3B8]"}`}>{label}</span>
+              <span className={`block h-1.5 rounded-full ${index < step ? "bg-primary" : "bg-chip"}`} />
+              <span className={`mt-1.5 block text-xs ${index + 1 === step ? "text-fg" : "text-fg-3"}`}>{label}</span>
             </li>
           ))}
         </ol>
@@ -151,7 +151,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
             {shop.services.map((item) => (
               <button
                 key={item.id}
-                className={`${cardClass} flex min-h-16 cursor-pointer items-center justify-between gap-3 px-4 text-left transition hover:border-[#D97706]/60`}
+                className={`${cardClass} flex min-h-16 cursor-pointer items-center justify-between gap-3 px-4 text-left transition hover:border-primary/60`}
                 onClick={() => {
                   setServiceId(item.id);
                   setStartsAt("");
@@ -162,7 +162,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
               >
                 <span>
                   <span className="block font-medium">{item.name}</span>
-                  <span className="text-sm text-[#94A3B8]">{item.durationMin} min</span>
+                  <span className="text-sm text-fg-3">{item.durationMin} min</span>
                 </span>
                 <span className="font-semibold tabular-nums">{cop(item.listPrice)}</span>
               </button>
@@ -178,7 +178,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
             {[{ id: null as string | null, name: "Con quien esté libre" }, ...shop.barbers].map((item) => (
               <button
                 key={item.id ?? "any"}
-                className={`${cardClass} flex min-h-14 cursor-pointer items-center gap-3 px-4 text-left transition hover:border-[#D97706]/60`}
+                className={`${cardClass} flex min-h-14 cursor-pointer items-center gap-3 px-4 text-left transition hover:border-primary/60`}
                 onClick={() => {
                   setMemberId(item.id);
                   setStartsAt("");
@@ -189,7 +189,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
                 {item.id ? (
                   <Avatar name={item.name} size={44} src={photos[item.id]} />
                 ) : (
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D97706]/20 text-sm font-semibold text-[#FBBF24]">★</span>
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/20 text-sm font-semibold text-link">★</span>
                 )}
                 <span className="font-medium">{item.name}</span>
               </button>
@@ -207,7 +207,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
                 key={item.day}
                 aria-pressed={item.day === day}
                 className={`flex h-20 w-16 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border text-sm ${
-                  item.day === day ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#CBD5E1]"
+                  item.day === day ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg-2"
                 }`}
                 onClick={() => {
                   setDay(item.day);
@@ -223,9 +223,9 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
           </div>
           <div className="mt-4">
             {slots === null ? (
-              <p className="text-sm text-[#94A3B8]">Buscando horas libres…</p>
+              <p className="text-sm text-fg-3">Buscando horas libres…</p>
             ) : times.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-white/15 p-4 text-center text-sm text-[#CBD5E1]">
+              <p className="rounded-xl border border-dashed border-line-strong p-4 text-center text-sm text-fg-2">
                 No quedan horas libres este día. Prueba otro.
               </p>
             ) : (
@@ -235,7 +235,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
                     key={slot.startsAt}
                     aria-pressed={slot.startsAt === startsAt}
                     className={`h-12 cursor-pointer rounded-xl border text-sm tabular-nums ${
-                      slot.startsAt === startsAt ? "border-[#D97706] bg-[#D97706] font-semibold text-[#0F172A]" : "border-white/10 text-[#F8FAFC]"
+                      slot.startsAt === startsAt ? "border-primary bg-primary font-semibold text-on-primary" : "border-line text-fg"
                     }`}
                     onClick={() => {
                       setStartsAt(slot.startsAt);
@@ -257,7 +257,7 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
         <section className="flex flex-col gap-4">
           <div className={`${cardClass} p-4`}>
             <p className="font-medium">{service.name} · {cop(service.listPrice)}</p>
-            <p className="text-sm text-[#CBD5E1]">
+            <p className="text-sm text-fg-2">
               {longWhen(startsAt, shop.timezone)}
               {barber ? ` · con ${barber.name}` : ""}
             </p>
@@ -276,10 +276,10 @@ export function Booking({ shop, slug, photos }: { shop: PublicShop; slug: string
               value={phone}
             />
           </Field>
-          <p className="text-xs text-[#94A3B8]">
+          <p className="text-xs text-fg-3">
             Al reservar autorizas a {shop.name} a usar tu nombre y tu WhatsApp para gestionar esta cita y enviarte avisos sobre
             ella, según la{" "}
-            <a className="text-[#D97706]" href="/privacidad" target="_blank">
+            <a className="text-link" href="/privacidad" target="_blank">
               política de tratamiento de datos
             </a>
             .

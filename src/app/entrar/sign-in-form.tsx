@@ -21,7 +21,7 @@ export function SignInForm({ google, notice }: { google: boolean; notice?: strin
         <Field label="Contraseña">
           <PasswordInput name="password" autoComplete="current-password" required />
         </Field>
-        <Link className="-mt-2 inline-flex min-h-12 items-center self-end text-sm text-[#D97706]" href="/recuperar">
+        <Link className="-mt-2 inline-flex min-h-12 items-center self-end text-sm text-link" href="/recuperar">
           ¿Olvidaste tu contraseña?
         </Link>
         {state?.message ? <Notice tone="error">{state.message}</Notice> : null}
@@ -29,9 +29,9 @@ export function SignInForm({ google, notice }: { google: boolean; notice?: strin
           {pending ? "Entrando…" : "Entrar"}
         </button>
       </form>
-      <p className="mt-6 text-sm text-[#CBD5E1]">
+      <p className="mt-6 text-sm text-fg-2">
         ¿Aún no tienes barbería?{" "}
-        <Link className="text-[#D97706]" href="/registro">
+        <Link className="text-link" href="/registro">
           Regístrala
         </Link>
       </p>

@@ -11,7 +11,7 @@ export function ServiceActions({ service, active }: { service: Service; active: 
   const toggle = (panel: "edit" | "delete") => setOpen(open === panel ? null : panel);
 
   return (
-    <div className="mt-3 border-t border-white/5 pt-3">
+    <div className="mt-3 border-t border-line-soft pt-3">
       <div className="flex gap-2">
         {active ? (
           <button
@@ -46,13 +46,13 @@ function DeleteForm({ service, onCancel }: { service: Service; onCancel: () => v
   return (
     <form action={action} className="mt-3 flex flex-col gap-3">
       <input name="serviceId" type="hidden" value={service.id} />
-      <p className="text-sm text-[#CBD5E1]">
+      <p className="text-sm text-fg-2">
         ¿Eliminar «{service.name}»? Sale de tu carta y no se puede deshacer. Los cobros y las citas que ya tiene se
         conservan.
       </p>
       {state?.message ? <Notice tone="error">{state.message}</Notice> : null}
       <button
-        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-[#B91C1C] px-4 text-base font-semibold text-white transition hover:bg-[#DC2626] disabled:cursor-wait disabled:opacity-50"
+        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-err-solid-hover px-4 text-base font-semibold text-white transition hover:bg-err-solid disabled:cursor-wait disabled:opacity-50"
         disabled={pending}
         type="submit"
       >

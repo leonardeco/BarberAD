@@ -27,7 +27,7 @@ export function Avatar({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         alt=""
-        className={`shrink-0 ${shape} bg-[#0F172A] object-cover ${className}`}
+        className={`shrink-0 ${shape} bg-base object-cover ${className}`}
         height={size}
         src={src}
         style={{ height: size, width: size }}
@@ -38,7 +38,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center ${shape} bg-[#D97706]/20 font-semibold text-[#FBBF24] ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center ${shape} bg-primary/20 font-semibold text-link ${className}`}
       style={{ height: size, width: size, fontSize: Math.max(12, Math.round(size * 0.38)) }}
     >
       {initials(name)}

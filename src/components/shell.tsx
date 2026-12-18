@@ -6,6 +6,7 @@ import { ArrowLeft, Package, Crown, ShieldCheck, BarChart3, BellRing, CalendarCl
 import { endSessionAction } from "@/app/session-action";
 import { Avatar } from "./avatar";
 import { Logo, LogoMark } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 type NavLink = { href: string; label: string; icon: typeof CalendarDays; ownerOnly: boolean; mobile: "owner" | "barber" | "both" | "none" };
 
@@ -64,14 +65,14 @@ export function Shell({
 
   return (
     <div className="min-h-dvh lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto border-r border-white/10 bg-[#1E293B] px-4 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-y-auto border-r border-line bg-surface px-4 py-6 lg:flex">
         <div className="px-3">
           <Logo size={36} />
         </div>
-        <div className="mt-6 flex items-center gap-3 rounded-xl bg-[#0F172A]/60 px-3 py-3">
+        <div className="mt-6 flex items-center gap-3 rounded-xl bg-base/60 px-3 py-3">
           {logoUrl ? <Avatar name={shopName} size={40} square src={logoUrl} /> : null}
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-[#94A3B8]">Barbería</p>
+            <p className="text-xs uppercase tracking-wide text-fg-3">Barbería</p>
             <p className="mt-0.5 truncate font-semibold">{shopName}</p>
           </div>
         </div>
@@ -80,22 +81,23 @@ export function Shell({
             <SideLink key={item.href} item={item} active={pathname === item.href} />
           ))}
         </nav>
-        <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-4">
+        <div className="mt-auto flex flex-col gap-1 border-t border-line pt-4">
           <Link
             className={`flex h-14 items-center gap-3 rounded-xl px-3 ${
-              pathname === "/cuenta" ? "bg-white/5" : "hover:bg-white/5"
+              pathname === "/cuenta" ? "bg-hover" : "hover:bg-hover"
             }`}
             href="/cuenta"
           >
             <Avatar name={personName} src={photoUrl} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">{personName}</span>
-              <span className="block text-xs text-[#94A3B8]">{roleLabel} · Mi cuenta</span>
+              <span className="block text-xs text-fg-3">{roleLabel} · Mi cuenta</span>
             </span>
           </Link>
+          <ThemeToggle withLabel />
           <form action={endSessionAction}>
             <button
-              className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-[#CBD5E1] hover:bg-white/5"
+              className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-fg-2 hover:bg-hover"
               type="submit"
             >
               <LogOut aria-hidden="true" size={18} strokeWidth={1.75} />
@@ -105,13 +107,13 @@ export function Shell({
         </div>
       </aside>
 
-      <header className="sticky top-0 z-10 border-b border-white/5 bg-[#0F172A]/90 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-10 border-b border-line-soft bg-base/90 backdrop-blur lg:hidden">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             {showBack ? (
               <button
                 aria-label="Atrás"
-                className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#F8FAFC] hover:border-white/25"
+                className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line text-fg hover:border-line-strong"
                 onClick={goBack}
                 type="button"
               >
@@ -124,12 +126,15 @@ export function Shell({
             )}
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{shopName}</p>
-              <p className="truncate text-xs text-[#94A3B8]">{personName}</p>
+              <p className="truncate text-xs text-fg-3">{personName}</p>
             </div>
           </div>
-          <Link aria-label="Mi cuenta" className="inline-flex h-12 w-12 items-center justify-center" href="/cuenta">
-            <Avatar name={personName} src={photoUrl} />
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle />
+            <Link aria-label="Mi cuenta" className="inline-flex h-12 w-12 items-center justify-center" href="/cuenta">
+              <Avatar name={personName} src={photoUrl} />
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -137,7 +142,7 @@ export function Shell({
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-10 flex items-end border-t border-white/10 bg-[#0F172A]/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 flex items-end border-t border-line bg-base/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden"
       >
         {mobileItems.map((item) => (
           <BottomLink key={item.href} item={item} active={pathname === item.href} />
@@ -154,7 +159,7 @@ function SideLink({ item, active }: { item: Item; active: boolean }) {
       aria-current={active ? "page" : undefined}
       href={item.href}
       className={`flex h-12 items-center gap-3 rounded-xl px-3 text-sm transition ${
-        active ? "bg-[#D97706] font-semibold text-[#0F172A]" : "text-[#CBD5E1] hover:bg-white/5 hover:text-[#F8FAFC]"
+        active ? "bg-primary font-semibold text-on-primary" : "text-fg-2 hover:bg-hover hover:text-fg"
       }`}
     >
       <Icon aria-hidden="true" size={20} strokeWidth={1.75} />
@@ -170,9 +175,9 @@ function BottomLink({ item, active }: { item: Item; active: boolean }) {
       <Link
         aria-current={active ? "page" : undefined}
         href={item.href}
-        className="flex flex-1 flex-col items-center gap-1 text-xs font-semibold text-[#F8FAFC]"
+        className="flex flex-1 flex-col items-center gap-1 text-xs font-semibold text-fg"
       >
-        <span className="-mt-7 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#D97706] text-[#0F172A] shadow-lg shadow-black/40 ring-4 ring-[#0F172A]">
+        <span className="-mt-7 inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-lg shadow-black/40 ring-4 ring-base">
           <Icon aria-hidden="true" size={26} strokeWidth={2.25} />
         </span>
         {item.label}
@@ -184,7 +189,7 @@ function BottomLink({ item, active }: { item: Item; active: boolean }) {
       aria-current={active ? "page" : undefined}
       href={item.href}
       className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 text-xs ${
-        active ? "font-semibold text-[#FBBF24]" : "text-[#CBD5E1]"
+        active ? "font-semibold text-link" : "text-fg-2"
       }`}
     >
       <Icon aria-hidden="true" size={22} strokeWidth={active ? 2.25 : 1.75} />

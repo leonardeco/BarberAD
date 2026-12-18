@@ -16,10 +16,10 @@ export function CopyLink({ url }: { url: string }) {
     }
   }
   return (
-    <section className={`${cardClass} border-[#D97706]/30 p-4`}>
+    <section className={`${cardClass} border-primary/30 p-4`}>
       <h2 className="font-semibold">Tu enlace de reservas</h2>
-      <p className="text-sm text-[#CBD5E1]">Ponlo en tu Instagram y en el estado de WhatsApp. Tus clientes reservan solos.</p>
-      <p className="mt-3 truncate rounded-xl bg-[#0F172A] px-3 py-2 font-mono text-sm text-[#FBBF24]">{url}</p>
+      <p className="text-sm text-fg-2">Ponlo en tu Instagram y en el estado de WhatsApp. Tus clientes reservan solos.</p>
+      <p className="mt-3 truncate rounded-xl bg-base px-3 py-2 font-mono text-sm text-link">{url}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button className={quietButtonClass} onClick={copy} type="button">
           {copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}

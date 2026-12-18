@@ -66,36 +66,36 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       {guide && !guide.hidden ? <Guide done={guide.done} steps={guide.steps} /> : null}
 
       {reminders > 0 ? (
-        <Link className={`${cardClass} mb-4 flex min-h-14 items-center gap-3 border-[#16A34A]/40 px-4`} href="/avisos">
-          <BellRing aria-hidden="true" className="text-[#4ADE80]" size={20} />
+        <Link className={`${cardClass} mb-4 flex min-h-14 items-center gap-3 border-ok-solid/40 px-4`} href="/avisos">
+          <BellRing aria-hidden="true" className="text-ok" size={20} />
           <span className="flex-1 text-sm">
             {reminders === 1 ? "Tienes 1 aviso por WhatsApp por enviar" : `Tienes ${reminders} avisos por WhatsApp por enviar`}
           </span>
-          <span className="text-sm font-semibold text-[#4ADE80]">Ver</span>
+          <span className="text-sm font-semibold text-ok">Ver</span>
         </Link>
       ) : null}
 
       {lowStock > 0 ? (
-        <Link className={`${cardClass} mb-4 flex min-h-14 items-center gap-3 border-[#D97706]/40 px-4`} href="/inventario">
-          <PackageOpen aria-hidden="true" className="text-[#FBBF24]" size={20} />
+        <Link className={`${cardClass} mb-4 flex min-h-14 items-center gap-3 border-warn/40 px-4`} href="/inventario">
+          <PackageOpen aria-hidden="true" className="text-warn" size={20} />
           <span className="flex-1 text-sm">
             {lowStock === 1 ? "1 producto está por acabarse" : `${lowStock} productos están por acabarse`}
           </span>
-          <span className="text-sm font-semibold text-[#FBBF24]">Ver</span>
+          <span className="text-sm font-semibold text-warn">Ver</span>
         </Link>
       ) : null}
 
       <section className={`${cardClass} relative overflow-hidden p-5`}>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full opacity-10"
-          style={{ background: "repeating-linear-gradient(135deg, #D97706 0 12px, transparent 12px 24px)" }}
+          className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full"
+          style={{ background: "repeating-linear-gradient(135deg, color-mix(in srgb, var(--c-primary) 10%, transparent) 0 12px, transparent 12px 24px)" }}
         />
-        <p className="text-sm text-[#CBD5E1]">{owner ? "Cobrado hoy" : "Tu comisión hoy"}</p>
+        <p className="text-sm text-fg-2">{owner ? "Cobrado hoy" : "Tu comisión hoy"}</p>
         <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
           {formatCop(owner ? today.charged : today.commission)}
         </p>
-        <p className="mt-1 text-sm text-[#CBD5E1]">
+        <p className="mt-1 text-sm text-fg-2">
           {cuts === 1 ? "1 corte" : `${cuts} cortes`} · propinas {formatCop(today.tips)}
           {owner && today.productSales ? ` · productos ${formatCop(today.productSales)}` : ""}
         </p>
@@ -104,8 +104,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             {(Object.keys(methods) as (keyof typeof methods)[]).map((key) => {
               const Icon = methods[key].icon;
               return (
-                <div key={key} className="min-w-0 rounded-xl bg-[#0F172A]/60 px-2 py-2 min-[400px]:px-3">
-                  <dt className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
+                <div key={key} className="min-w-0 rounded-xl bg-base/60 px-2 py-2 min-[400px]:px-3">
+                  <dt className="flex items-center gap-1.5 text-xs text-fg-3">
                     {/* En un celular angosto el icono no cabe junto a "Transferencia". */}
                     <Icon aria-hidden="true" className="hidden shrink-0 min-[400px]:block" size={14} strokeWidth={1.75} />
                     {methods[key].label}
@@ -124,7 +124,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <Stat
               label="Para la barbería"
               value={formatCop(today.charged - today.commission + today.productSales - today.productCost - today.productCommission)}
-              detail={<Link className="inline-flex min-h-12 items-center text-[#D97706]" href="/reportes">Ver reportes</Link>}
+              detail={<Link className="inline-flex min-h-12 items-center text-link" href="/reportes">Ver reportes</Link>}
             />
             <Stat label="Ticket promedio" value={formatCop(today.averageTicket)} />
             <Stat label="Comisiones" value={formatCop(today.commission)} detail="Lo que se le debe al equipo" />
@@ -153,11 +153,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <section className="mt-8">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Citas de hoy</h2>
-            <Link className="inline-flex min-h-12 items-center text-sm text-[#D97706]" href="/agenda">
+            <Link className="inline-flex min-h-12 items-center text-sm text-link" href="/agenda">
               Ver agenda
             </Link>
           </div>
-          <p className="mt-1 text-sm text-[#CBD5E1]">
+          <p className="mt-1 text-sm text-fg-2">
             {pending.length} por atender · {attended} atendidas{noShows ? ` · ${noShows} no vinieron` : ""}
           </p>
           {pending.length > 0 ? (
@@ -167,7 +167,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   <span className="w-12 shrink-0 font-semibold tabular-nums">{timeLabel(item.startsAt, ctx.timezone)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{item.clientName}</span>
-                    <span className="block truncate text-sm text-[#94A3B8]">
+                    <span className="block truncate text-sm text-fg-3">
                       {item.serviceName}
                       {owner ? ` · ${item.memberName}` : ""}
                       {item.started ? " · en silla" : ""}
@@ -193,13 +193,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   <p className="font-medium">{barber.name}</p>
                   <p className="font-semibold tabular-nums">{formatCop(barber.charged)}</p>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#0F172A]">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-base">
                   <div
-                    className="h-full rounded-full bg-[#D97706]"
+                    className="h-full rounded-full bg-primary"
                     style={{ width: `${top ? Math.max(4, Math.round((barber.charged / top) * 100)) : 0}%` }}
                   />
                 </div>
-                <p className="mt-2 text-sm text-[#CBD5E1]">
+                <p className="mt-2 text-sm text-fg-2">
                   {barber.cuts === 1 ? "1 corte" : `${barber.cuts} cortes`}
                   {barber.isOwner ? "" : ` · comisión ${formatCop(barber.commission)}`}
                   {barber.tips ? ` · propinas ${formatCop(barber.tips)}` : ""}
@@ -230,7 +230,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               const Icon = methods[cut.paymentMethod].icon;
               return (
                 <li key={cut.id} className={`${cardClass} flex items-start gap-3 p-4`}>
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#CBD5E1]">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-base text-fg-2">
                     <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -238,18 +238,18 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                       <p className="truncate font-medium">{cut.serviceName}</p>
                       <p className="font-semibold tabular-nums">{formatCop(cut.charged)}</p>
                     </div>
-                    <p className="text-sm text-[#CBD5E1]">
+                    <p className="text-sm text-fg-2">
                       {cut.time} · {owner ? `${cut.barberName} · ` : ""}
                       {methods[cut.paymentMethod].label}
                       {cut.tip > 0 ? ` · propina ${formatCop(cut.tip)}` : ""}
                     </p>
                     {cut.discount > 0 ? (
-                      <p className="mt-1 text-sm text-[#FBBF24]">
+                      <p className="mt-1 text-sm text-warn">
                         Descuento de {formatCop(cut.discount)} sobre {formatCop(cut.listPrice)}: {cut.discountReason}
                       </p>
                     ) : null}
                     {cut.isOwner ? null : (
-                      <p className="mt-1 text-xs text-[#94A3B8]">Comisión {formatCop(cut.commissionAmount)}</p>
+                      <p className="mt-1 text-xs text-fg-3">Comisión {formatCop(cut.commissionAmount)}</p>
                     )}
                     {owner ? <VoidForm checkoutId={cut.id} /> : null}
                   </div>
@@ -268,7 +268,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               const Icon = methods[sale.paymentMethod].icon;
               return (
                 <li key={sale.saleKey} className={`${cardClass} flex items-start gap-3 p-4`}>
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#CBD5E1]">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-base text-fg-2">
                     <ShoppingBag aria-hidden="true" size={18} strokeWidth={1.75} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -276,11 +276,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                       <p className="truncate font-medium">{sale.lines.map((line) => `${line.qty} × ${line.productName}`).join(", ")}</p>
                       <p className="font-semibold tabular-nums">{formatCop(sale.total)}</p>
                     </div>
-                    <p className="flex items-center gap-1.5 text-sm text-[#CBD5E1]">
+                    <p className="flex items-center gap-1.5 text-sm text-fg-2">
                       {sale.time} · {sale.sellerName} · <Icon aria-hidden="true" size={14} /> {methods[sale.paymentMethod].label}
                       {sale.checkoutId ? " · con un corte" : ""}
                     </p>
-                    {sale.commission ? <p className="mt-1 text-xs text-[#94A3B8]">Comisión {formatCop(sale.commission)}</p> : null}
+                    {sale.commission ? <p className="mt-1 text-xs text-fg-3">Comisión {formatCop(sale.commission)}</p> : null}
                     {!sale.checkoutId ? <VoidForm saleKey={sale.saleKey} /> : null}
                   </div>
                 </li>
@@ -300,7 +300,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   <p className="truncate font-medium line-through">{cut.serviceName}</p>
                   <p className="tabular-nums line-through">{formatCop(cut.charged + cut.tip)}</p>
                 </div>
-                <p className="text-sm text-[#CBD5E1]">
+                <p className="text-sm text-fg-2">
                   {cut.time}
                   {owner ? ` · ${cut.barberName}` : ""} · {cut.reason}
                 </p>

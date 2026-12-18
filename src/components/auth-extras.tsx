@@ -4,7 +4,7 @@ export function GoogleButton() {
   return (
     <>
       <a
-        className="mt-8 inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-[#F8FAFC] px-4 text-base font-semibold text-[#0F172A] transition hover:bg-white"
+        className="mt-8 inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-surface px-4 text-base font-semibold text-fg transition hover:bg-elev"
         href="/auth/google"
       >
         <svg aria-hidden="true" height="18" viewBox="0 0 48 48" width="18">
@@ -15,8 +15,8 @@ export function GoogleButton() {
         </svg>
         Continuar con Google
       </a>
-      <div className="mt-4 flex items-center gap-3 text-xs text-[#94A3B8]">
-        <span className="h-px flex-1 bg-white/10" />o con tu correo<span className="h-px flex-1 bg-white/10" />
+      <div className="mt-4 flex items-center gap-3 text-xs text-fg-3">
+        <span className="h-px flex-1 bg-line" />o con tu correo<span className="h-px flex-1 bg-line" />
       </div>
     </>
   );
@@ -24,13 +24,13 @@ export function GoogleButton() {
 
 export function Legal() {
   return (
-    <p className="text-center text-xs text-[#94A3B8]">
+    <p className="text-center text-xs text-fg-3">
       Al crear tu cuenta aceptas los{" "}
-      <Link className="text-[#D97706]" href="/terminos">
+      <Link className="text-link" href="/terminos">
         Términos
       </Link>{" "}
       y la{" "}
-      <Link className="text-[#D97706]" href="/privacidad">
+      <Link className="text-link" href="/privacidad">
         Política de tratamiento de datos
       </Link>
       .

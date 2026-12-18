@@ -32,8 +32,8 @@ export default async function ServicesPage() {
 
       {suggestions.length > 0 ? (
         <section className="mb-6">
-          <h2 className="text-sm font-medium text-[#CBD5E1]">Agrega en un toque</h2>
-          <p className="text-xs text-[#94A3B8]">Precios de referencia. Los ajustas después.</p>
+          <h2 className="text-sm font-medium text-fg-2">Agrega en un toque</h2>
+          <p className="text-xs text-fg-3">Precios de referencia. Los ajustas después.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {suggestions.map((item) => (
               <form key={item.name} action={addTemplateAction}>
@@ -41,12 +41,12 @@ export default async function ServicesPage() {
                 <input name="durationMin" type="hidden" value={item.durationMin} />
                 <input name="listPrice" type="hidden" value={item.listPrice} />
                 <button
-                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border border-white/10 px-4 text-sm text-[#CBD5E1] transition hover:border-[#D97706] hover:text-[#F8FAFC]"
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-sm text-fg-2 transition hover:border-primary hover:text-fg"
                   type="submit"
                 >
                   <Plus aria-hidden="true" size={16} />
                   {item.name}
-                  <span className="text-[#94A3B8] tabular-nums">{formatCop(item.listPrice)}</span>
+                  <span className="text-fg-3 tabular-nums">{formatCop(item.listPrice)}</span>
                 </button>
               </form>
             ))}
@@ -65,7 +65,7 @@ export default async function ServicesPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{service.name}</p>
-                    <p className="text-sm text-[#94A3B8]">
+                    <p className="text-sm text-fg-3">
                       {service.duration_min} min
                       {service.commission_percent !== null ? ` · comisión ${service.commission_percent}%` : ""}
                       {service.active ? "" : " · inactivo"}

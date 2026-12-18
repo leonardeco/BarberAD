@@ -9,6 +9,6 @@ export default defineConfig({
   reporter: [["list"]],
   // La app se usa de pie con el celular: se prueba a 375 px.
   projects: [{ name: "celular", use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 } } }],
-  use: { baseURL: URL_APP, locale: "es-CO", timezoneId: "America/Bogota" },
+  use: { baseURL: URL_APP, locale: "es-CO", timezoneId: "America/Bogota", colorScheme: "dark" },
   webServer: { command: "npx tsx e2e/servidor.ts", url: `${URL_APP}/entrar`, timeout: 400_000, reuseExistingServer: false },
 });

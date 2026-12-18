@@ -47,20 +47,20 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </div>
       ) : null}
 
-      <section className={`${cardClass} mt-4 border-[#D97706]/40 p-5`}>
+      <section className={`${cardClass} mt-4 border-primary/40 p-5`}>
         <div className="flex items-center gap-2">
-          <Crown aria-hidden="true" className="text-[#FBBF24]" size={20} />
+          <Crown aria-hidden="true" className="text-link" size={20} />
           <h2 className="text-lg font-semibold">Plan BarberAD</h2>
-          <span className="ml-auto text-sm text-[#CBD5E1]">{formatCop(planPrice())} al mes</span>
+          <span className="ml-auto text-sm text-fg-2">{formatCop(planPrice())} al mes</span>
         </div>
-        <ul className="mt-3 flex flex-col gap-1.5 text-sm text-[#CBD5E1]">
+        <ul className="mt-3 flex flex-col gap-1.5 text-sm text-fg-2">
           {["Barberos y reservas en línea sin límite", "Agenda, cobros, comisiones y liquidaciones", "Inventario: productos para vender e insumos", "Gastos, arriendo, servicios y vales a los barberos", "Reportes de ganancias y avisos por WhatsApp"].map((item) => (
             <li key={item} className="flex items-start gap-2">
-              <Check aria-hidden="true" className="mt-0.5 shrink-0 text-[#4ADE80]" size={16} /> {item}
+              <Check aria-hidden="true" className="mt-0.5 shrink-0 text-ok" size={16} /> {item}
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm text-[#94A3B8]">
+        <p className="mt-3 text-sm text-fg-3">
           Pagas un mes por adelantado. {status.paid ? "Si pagas ahora, se suma al tiempo que te queda." : "Por ahora no se cobra."}
         </p>
         <div className="mt-4">
@@ -76,7 +76,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
               <li key={payment.reference} className={`${cardClass} flex items-center justify-between gap-3 p-4 text-sm`}>
                 <span>
                   {payment.months === 1 ? "1 mes" : `${payment.months} meses`} · {dayLabel(payment.createdAt, "short")}
-                  <span className="block text-xs text-[#94A3B8]">{statusText[payment.status] ?? payment.status}</span>
+                  <span className="block text-xs text-fg-3">{statusText[payment.status] ?? payment.status}</span>
                 </span>
                 <span className="font-semibold tabular-nums">{formatCop(payment.amount)}</span>
               </li>

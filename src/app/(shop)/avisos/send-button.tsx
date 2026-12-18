@@ -13,7 +13,7 @@ export function SendButton({ kind, id, url }: { kind: ReminderKind; id: string; 
   return (
     <a
       className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
-        sent ? "bg-[#14532D]/60 text-[#BBF7D0]" : "bg-[#16A34A] text-[#F8FAFC] hover:bg-[#15803D]"
+        sent ? "bg-ok-soft text-ok" : "bg-ok-solid text-white hover:bg-ok-solid-hover"
       }`}
       href={url}
       onClick={() => {

@@ -38,7 +38,7 @@ export default async function TeamPage() {
                 <Avatar name={member.display_name} size={44} src={photos.get(member.id)} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{member.display_name}</p>
-                  <p className="truncate text-sm text-[#94A3B8]">
+                  <p className="truncate text-sm text-fg-3">
                     {member.role === "owner" ? "Dueño" : "Barbero"} · {member.commission_percent}%
                     {member.active ? "" : " · inactivo"}
                     {emails.get(member.id) ? ` · ${emails.get(member.id)}` : ""}

@@ -21,7 +21,7 @@ export function FixedCostsForm({ rent, utilities }: { rent: number; utilities: n
     <form {...keep} className={`${cardClass} flex flex-col gap-4 p-4`}>
       <div>
         <h2 className="font-semibold">Arriendo y servicios</h2>
-        <p className="text-sm text-[#CBD5E1]">Lo que pagas cada mes. Se resta solo en los reportes, sin anotarlo mes a mes.</p>
+        <p className="text-sm text-fg-2">Lo que pagas cada mes. Se resta solo en los reportes, sin anotarlo mes a mes.</p>
       </div>
       <div className="grid gap-4 min-[420px]:grid-cols-2">
         <Field label="Arriendo al mes">
@@ -47,8 +47,8 @@ export function ExpenseForm({ categories, today }: { categories: [string, string
     <details className={`${cardClass} group p-4`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
         Registrar un gasto
-        <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
-        <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
+        <span className="text-sm font-normal text-link group-open:hidden">Abrir</span>
+        <span className="hidden text-sm font-normal text-link group-open:inline">Cerrar</span>
       </summary>
       <form {...keep} className="mt-3 flex flex-col gap-4" ref={form}>
         <div className="grid gap-4 min-[420px]:grid-cols-2">
@@ -88,8 +88,8 @@ export function AdvanceForm({ barbers }: { barbers: { id: string; name: string }
     <details className={`${cardClass} group p-4`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
         Dar un vale a un barbero
-        <span className="text-sm font-normal text-[#D97706] group-open:hidden">Abrir</span>
-        <span className="hidden text-sm font-normal text-[#D97706] group-open:inline">Cerrar</span>
+        <span className="text-sm font-normal text-link group-open:hidden">Abrir</span>
+        <span className="hidden text-sm font-normal text-link group-open:inline">Cerrar</span>
       </summary>
       <form {...keep} className="mt-3 flex flex-col gap-4" ref={form}>
         <div className="grid gap-4 min-[420px]:grid-cols-2">
@@ -124,7 +124,7 @@ export function VoidOutflow({ id, kind }: { id: string; kind: "expense" | "advan
   const keep = useKeepTyped(action, state, false);
   if (!open) {
     return (
-      <button className="min-h-12 cursor-pointer text-sm text-[#94A3B8]" onClick={() => setOpen(true)} type="button">
+      <button className="min-h-12 cursor-pointer text-sm text-fg-3" onClick={() => setOpen(true)} type="button">
         Anular
       </button>
     );

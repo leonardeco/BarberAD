@@ -13,15 +13,15 @@ function Group({ title, detail, items }: { title: string; detail: string; items:
   return (
     <section className="mt-6">
       <h2 className="text-lg font-semibold">
-        {title} <span className="text-sm font-normal text-[#94A3B8]">· {items.length}</span>
+        {title} <span className="text-sm font-normal text-fg-3">· {items.length}</span>
       </h2>
-      <p className="text-sm text-[#94A3B8]">{detail}</p>
+      <p className="text-sm text-fg-3">{detail}</p>
       <ul className="mt-3 flex flex-col gap-2">
         {items.map((item) => (
           <li key={`${item.kind}-${item.id}`} className={`${cardClass} flex items-center gap-3 p-4`}>
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{item.clientName}</p>
-              <p className="truncate text-sm text-[#CBD5E1]">{item.detail}</p>
+              <p className="truncate text-sm text-fg-2">{item.detail}</p>
             </div>
             <SendButton id={item.id} kind={item.kind} url={item.url} />
           </li>
@@ -60,7 +60,7 @@ export default async function RemindersPage() {
 
       {templates ? (
         <details className="group mt-10">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center text-[#D97706]">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center text-link">
             <span className="group-open:hidden">Editar los mensajes</span>
             <span className="hidden group-open:inline">Cerrar</span>
           </summary>
