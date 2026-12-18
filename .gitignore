@@ -8,3 +8,5 @@ playwright-report
 next-env.d.ts
 test-out.txt
 .codegraph
+.vercel
+.env*
